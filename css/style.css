@@ -8,15 +8,18 @@
 }
 
 :root {
-    --bg: #fcf9f2;
-    --bg-dot: #ebdcc4;
-    --card: #ffffff;
-    --ink: #2b221c;
-    --muted: #736357;
-    --line: #e6d7c1;
-    --accent: #d9480f;
-    --accent-dark: #b83806;
-    --accent-soft: #fff1e6;
+    /* 첫 화면(시간 여행 지도)과 같은 색: 종이색 바탕, 짙은 남색 글자·막대, 테라코타 강조 */
+    --bg: #f6f3ee;
+    --bg-dot: transparent;
+    --card: #fffdf9;
+    --ink: #1d2a31;
+    --muted: #5f6a6f;
+    --line: #e4ded4;
+    --accent: #b45a2e;
+    --accent-dark: #8f4423;
+    --accent-soft: #f6e7dc;
+    --night: #1c3139;
+    --cream: #f8f1e6;
     --good: #15803d;
     --good-soft: #dcfce7;
     --bad: #b91c1c;
@@ -26,11 +29,12 @@
     --gold: #b45309;
     --gold-soft: #fef3c7;
     --radius: 22px;
-    --shadow-sm: 0 2px 6px rgba(43, 34, 28, 0.04), 0 1px 2px rgba(43, 34, 28, 0.03);
-    --shadow: 0 6px 18px -2px rgba(43, 34, 28, 0.06), 0 2px 6px -1px rgba(43, 34, 28, 0.04);
-    --shadow-lg: 0 16px 36px -4px rgba(43, 34, 28, 0.1), 0 4px 12px -2px rgba(43, 34, 28, 0.05);
+    --shadow-sm: 0 2px 6px rgba(29, 42, 49, 0.04), 0 1px 2px rgba(29, 42, 49, 0.03);
+    --shadow: 0 6px 18px -2px rgba(29, 42, 49, 0.06), 0 2px 6px -1px rgba(29, 42, 49, 0.04);
+    --shadow-lg: 0 16px 36px -4px rgba(29, 42, 49, 0.1), 0 4px 12px -2px rgba(29, 42, 49, 0.05);
     --font-body: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
     --font-title: var(--font-body);
+    --font-heading: 'Noto Serif KR', 'Batang', serif;
 }
 
 * { box-sizing: border-box; }
@@ -60,7 +64,7 @@ button { cursor: pointer; }
 
 #app { max-width: 780px; margin: 0 auto; padding: 0 18px 52px; }
 
-h1, h2, h3, .title-font { font-family: var(--font-title); font-weight: 700; letter-spacing: -.025em; line-height: 1.35; margin: 0; }
+h1, h2, h3, .title-font { font-family: var(--font-heading); font-weight: 700; letter-spacing: -.025em; line-height: 1.35; margin: 0; }
 h1 { font-size: 32px; }
 h2 { font-size: 25px; }
 h3 { font-size: 21px; }
@@ -602,6 +606,90 @@ p { margin: 0 0 12px; }
     .dex-item { break-inside: avoid; }
 }
 
+/* ---------- 첫 화면과 같은 디자인 (2026-12) ---------- */
+body { background-image: none; }
+/* 상단 막대: 첫 화면 머리글과 같은 짙은 남색 */
+.topbar { background: var(--night); border-bottom: 0; box-shadow: 0 6px 18px -10px rgba(0, 0, 0, .45); color: var(--cream); }
+.topbar .title { color: var(--cream); font-family: var(--font-heading); }
+.topbar .btn, .topbar .chip { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .22); color: var(--cream); box-shadow: none; }
+.topbar .btn:hover:not(:disabled), .topbar .chip:hover { background: rgba(255, 255, 255, .16); transform: none; box-shadow: none; }
+.topbar .btn:active:not(:disabled) { transform: none; }
+.topbar .bgm-toggle[aria-pressed="true"] { background: rgba(227, 167, 93, .2); border-color: #e3a75d; }
+.topbar :focus-visible { outline-color: #e3a75d; }
+/* 휴대폰: 화면 안에 같은 제목이 있으면 상단 제목을 숨겨 잘린 '🐻…' 대신 단추를 넉넉하게 */
+.quest-name { display: none; margin: 2px 0 0; text-align: center; font-family: var(--font-heading); font-size: 18px; font-weight: 700; color: var(--accent-dark); }
+@media (max-width: 480px) {
+    .topbar-narrow .title { visibility: hidden; }
+    .quest-name { display: block; }
+}
+/* 단추: 납작하고 단정하게 */
+.btn { border: 1px solid var(--line); border-bottom: 3px solid #d8cfc0; }
+.btn-primary { background: var(--accent); border-color: var(--accent-dark); border-bottom-color: var(--accent-dark); box-shadow: 0 6px 16px -8px rgba(143, 68, 35, .6); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-dark); box-shadow: 0 8px 20px -8px rgba(143, 68, 35, .7); }
+.card { border: 1px solid var(--line); }
+.card-accent { background: var(--card); border-color: #e0c6b4; box-shadow: 0 24px 50px -34px rgba(143, 68, 35, .55); }
+.choice { border-width: 1.5px; }
+.choice:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 8px 20px -6px rgba(143, 68, 35, .18); }
+.step.now { box-shadow: none; }
+.unit-title { font-family: var(--font-heading); }
+.station .name { font-family: var(--font-heading); }
+.station { border-width: 1.5px; }
+.station.open { border-color: var(--accent); background: var(--card); }
+.station.open::before { background: var(--accent); box-shadow: 0 0 0 3px rgba(180, 90, 46, .25); }
+.station .bar > i { background: var(--accent); }
+.path::before { border-left-color: #d9cdbb; }
+.extra-btn.open { border-color: #d9a184; }
+/* 정거장 메달(첫 화면 지도와 같은 유물 그림) */
+.station-medal { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--cream); border: 2px solid var(--line); }
+.station-medal svg { width: 76%; height: 76%; }
+.station.done .station-medal { border-color: #e3a75d; }
+.station.open .station-medal { border-color: var(--accent); }
+.station.locked .station-medal { filter: grayscale(.7); }
+
+/* 지도: 지금 할 일 하나 + 아직 열리지 않은 단원은 접기 */
+.map-hello .map-next { min-height: 58px; font-size: 19px; }
+.map-hello-links { margin-top: 10px; }
+.unit-later .unit-title { color: var(--muted); }
+.unit-later-box { margin-left: 36px; border: 1px dashed #d9cdbb; border-radius: 16px; background: rgba(255, 253, 249, .6); }
+.unit-later-box > summary { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; cursor: pointer; color: var(--muted); font-size: 16px; font-weight: 600; list-style: none; }
+.unit-later-box > summary::-webkit-details-marker { display: none; }
+.unit-later-box > summary::after { content: '미리 보기 ▾'; margin-left: auto; font-size: 14px; color: var(--accent-dark); }
+.unit-later-box[open] > summary::after { content: '접기 ▴'; }
+.unit-later-box > .path { margin: 4px 12px 12px -24px; }
+.unit-later-box > .unit-extras { margin: 0 12px 12px 12px; }
+.unit-later > .unit-extras { margin-top: 10px; }
+.extra-btn.locked { opacity: .55; font-size: 15px; }
+
+/* 이야기 카드: '다 읽었어요'를 잠깐 못 누르는 동안 차오르는 막대로 알려 줌 */
+.btn.reading-wait { position: relative; overflow: hidden; opacity: 1; background: #e8efe9; color: #285b3a; border-color: #b9d6c1; }
+.btn.reading-wait::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--good); transform-origin: left; animation: read-fill var(--read-ms, 2.5s) linear forwards; }
+@keyframes read-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .btn.reading-wait::after { animation: none; transform: scaleX(1); opacity: .4; } }
+
+/* 새 탐험가: 번호를 촘촘하게(휴대폰 7칸), 시작 단추는 화면 아래에 붙여 둠 */
+.num-grid { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.num-grid button { min-height: 46px; padding: 0; font-size: 17px; }
+.topbar .chip, .topbar .btn { min-height: 44px; }
+@media (max-width: 480px) {
+    .num-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .station .name { font-size: 18px; }
+    .station { gap: 10px; }
+    .station-medal { width: 46px; height: 46px; }
+}
+.register-start { position: sticky; bottom: 0; z-index: 5; margin: 16px -18px 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(246, 243, 238, 0) 0%, var(--bg) 30%); }
+
+/* 역사 노트: 정거장 바로 가기 */
+.note-jump { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.note-jump .btn { min-height: 44px; }
+.note-jump-label { flex-basis: 100%; }
+.note-station { scroll-margin-top: 84px; }
+.note-station:focus { outline: none; }
+.note-later p { margin: 0; line-height: 1.9; }
+
+@media print {
+    .topbar, .quest-name, .note-jump, .register-start { display: none !important; }
+}
+
 /* ---------- 차분한 모드: 아픈 역사를 다루는 퀘스트 ---------- */
 body.calm {
     --bg: #f4f5f7;
@@ -622,6 +710,9 @@ body.calm .stamp {
 body.calm .shake { animation: none; }
 body.calm .card-accent { border-color: #cbd5e1; }
 body.calm .fact { border-color: #cbd5e1; }
+body.calm .topbar { background: #2a3340; }
+body.calm .card-accent { box-shadow: none; }
+body.calm .btn-primary { box-shadow: none; }
 
 /* 시작 화면 하단: 저작권·엽쌤 앱 모음 링크 (다른 앱들과 같은 문구) */
 .site-foot { margin: 28px 0 8px; text-align: center; font-size: 13px; line-height: 1.6; color: var(--muted, #8a8580); }
