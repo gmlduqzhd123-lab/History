@@ -16,8 +16,16 @@ export function renderReading(root, stage, ctx) {
         const fullText = [card.title, ...card.text].join(' ');
 
         const checkSlot = h('div');
-        const readBtn = h('button', { class: 'btn btn-good btn-block', type: 'button', disabled: true, style: 'margin-top:14px' }, '✔ 다 읽었어요');
-        setTimeout(() => { readBtn.disabled = false; }, MIN_READ_MS);
+        // 잠깐 기다리는 동안 왜 못 누르는지 보여 줌(안내 글과 차오르는 막대)
+        const readBtn = h('button', {
+            class: 'btn btn-good btn-block reading-wait', type: 'button', disabled: true,
+            style: `margin-top:14px;--read-ms:${MIN_READ_MS}ms`,
+        }, '📖 천천히 읽어 보세요…');
+        setTimeout(() => {
+            readBtn.disabled = false;
+            readBtn.classList.remove('reading-wait');
+            readBtn.textContent = '✔ 다 읽었어요';
+        }, MIN_READ_MS);
         readBtn.addEventListener('click', () => {
             readBtn.classList.add('hidden');
             checkSlot.append(h('div', { class: 'card card-accent', style: 'margin-top:16px' },

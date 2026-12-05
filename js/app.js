@@ -20,7 +20,8 @@ import { renderPlaces, placeCount, visitedCount } from './extras/places.js';
 import { renderWriting, writingView, writingFor, discardWritingDrafts } from './extras/writing.js';
 import { inquiries } from '../content/inquiries.js';
 import { renderInquiry, inquiryView, discardInquiryDrafts } from './extras/inquiry.js';
-import { renderLanding, landingHeader } from './landing.js';
+import { renderLanding, landingHeader, STOPS } from './landing.js';
+import { art } from './art.js';
 import { prepareOffline, remountOfflineStatus } from './offline.js';
 import { initBgm, bgmButton } from './bgm.js';
 
@@ -383,7 +384,7 @@ function renderRegister() {
         h('div', { class: 'card' }, h('h2', { style: 'margin-bottom:6px' }, '2. 내 번호를 골라요'),
             h('p', { class: 'muted small' }, '우리 반 번호예요. 이어하기 코드에 쓰여요.'), numGrid),
         h('div', { class: 'card' }, h('h2', { style: 'margin-bottom:12px' }, '3. 탐험가 캐릭터를 골라요'), avGrid),
-        h('div', { style: 'margin-top:16px' }, startBtn),
+        h('div', { class: 'register-start' }, startBtn),
     );
 }
 
@@ -456,9 +457,10 @@ function showQr() {
 
 // ---------- 공통 상단 막대 ----------
 // 탐험가가 있는 화면(지도·퀘스트·노트)에는 🏠 버튼으로 시작 화면에 갈 수 있음
-function topbar(title, onBack, backLabel = '← 뒤로') {
+// narrow: 휴대폰처럼 좁으면 제목을 숨김(화면 안에 같은 제목이 있는 지도·퀘스트·노트). 잘린 '🐻…' 대신 단추를 넉넉하게
+function topbar(title, onBack, backLabel = '← 뒤로', { narrow = false } = {}) {
     const p = profile();
-    return h('div', { class: 'topbar' },
+    return h('div', { class: narrow ? 'topbar topbar-narrow' : 'topbar' },
         p ? h('button', { class: 'btn btn-small home-btn', type: 'button', onclick: () => go({ screen: 'welcome' }), 'aria-label': '홈으로', title: '홈으로' }, '🏠') : null,
         onBack ? h('button', { class: 'btn btn-small', type: 'button', onclick: onBack }, backLabel) : null,
         h('div', { class: 'title' }, title),
@@ -476,6 +478,7 @@ function showMenu() {
             h('button', { class: 'btn btn-block', type: 'button', onclick: () => { close(); showCode(); } }, '💾 이어하기 코드 보기'),
             h('button', { class: 'btn btn-block', type: 'button', onclick: () => { close(); go({ screen: 'notes' }); } }, '📒 나의 역사 노트'),
             h('button', { class: 'btn btn-block', type: 'button', onclick: () => { close(); showGuide(); } }, '❓ 탐험 방법'),
+            isStandalone() ? null : h('button', { class: 'btn btn-block', type: 'button', onclick: () => { close(); installApp(); } }, '📲 앱 설치'),
             h('button', { class: 'btn btn-block', type: 'button', onclick: () => {
                 close();
                 const next = { screen: 'welcome' };
@@ -583,22 +586,37 @@ function showGuide() {
 function renderMap() {
     const p = profile();
     const doneCount = stations.filter(s => p.quests[s.id]?.done).length;
+    const states = stations.map((station, i) => stationState(station, i));
+    const next = stations[states.indexOf('open')] || null;
+    const nextRec = next && p.quests[next.id];
     mount(
-        topbar('🧭 역사 탐험 퀘스트'),
-        h('div', { class: 'card card-accent' },
+        topbar('🧭 역사 탐험 퀘스트', null, undefined, { narrow: true }),
+        // 첫 카드는 "지금 할 일" 하나만 크게. 노트·코드는 작게, 탐험 방법·앱 설치는 탐험가 메뉴에
+        h('div', { class: 'card card-accent map-hello' },
             h('h2', {}, `안녕, ${whoName(p)} 탐험가! ${p.avatar}`),
             h('p', { style: 'margin:6px 0 12px' }, doneCount ? `지금까지 도장 ${doneCount}개를 모았어요. 다음 정거장으로 떠나 볼까요?` : '첫 번째 정거장부터 시간 여행을 떠나 볼까요?'),
-            h('div', { class: 'row' },
+            next ? h('button', {
+                class: 'btn btn-primary btn-block map-next', type: 'button',
+                onclick: () => go({ screen: 'quest', questId: next.id, replay: false }),
+            }, `${nextRec?.stage ? '▶ 이어서 하기' : '▶ 출발하기'} · ${next.name}`) : null,
+            h('div', { class: 'row map-hello-links' },
                 h('button', { class: 'btn btn-small', type: 'button', onclick: () => go({ screen: 'notes' }) }, '📒 나의 역사 노트'),
-                h('button', { class: 'btn btn-small', type: 'button', onclick: showCode }, '💾 이어하기 코드'),
-                h('button', { class: 'btn btn-small', type: 'button', onclick: showGuide }, '❓ 탐험 방법'),
-                installButton('btn btn-small'))),
+                h('button', { class: 'btn btn-small', type: 'button', onclick: showCode }, '💾 이어하기 코드'))),
         reviewCard(),
-        ...units.map((unit, u) => h('section', { class: 'unit' },
-            h('h2', { class: 'unit-title' }, `📚 ${unit.title}`),
-            h('div', { class: 'path' }, ...unit.stations.map(station => stationButton(station))),
-            unitExtras(u)),
-        ),
+        ...units.map((unit, u) => {
+            const unitStations = unit.stations.map(station => stationButton(station));
+            // 아직 한 곳도 열리지 않은 단원은 한 줄로 접어 둠(펼쳐 보기 가능). 선생님용 ?open=all 은 모두 펼침
+            const later = !openAll && unit.stations.every(station => states[stations.indexOf(station)] === 'locked');
+            const extras = unitExtras(u);
+            const path = h('div', { class: 'path' }, ...unitStations);
+            return h('section', { class: later ? 'unit unit-later' : 'unit' },
+                h('h2', { class: 'unit-title' }, `${later ? '🔒' : '📚'} ${unit.title}`),
+                later ? h('details', { class: 'unit-later-box' },
+                    h('summary', {}, `정거장 ${unit.stations.length}곳 · 앞 단원 뒤에 열려요`),
+                    path, extras.locked.length ? h('div', { class: 'unit-extras' }, ...extras.locked) : null) : path,
+                (later ? extras.open : [...extras.open, ...extras.locked]).length
+                    ? h('div', { class: 'unit-extras' }, ...(later ? extras.open : extras.all)) : null);
+        }),
         moreCard(),
     );
 }
@@ -608,14 +626,16 @@ function unitExtras(u) {
     const tl = timelines.find(t => t.unit === u);
     const wr = writingFor(tl.key); // 단원 열쇠 (u1, u2, u3) 가 연표와 같음
     const investigations = inquiries.filter(activity => activity.unit === u);
-    return h('div', { class: 'unit-extras' },
+    const all = [
         extraButton('⏳', '연표 잇기', unitDone(u), !!extrasOf(profile()).timeline[tl.key]?.done,
             () => go({ screen: 'timeline', key: tl.key }), '이 단원의 정거장을 모두 마치면 열려요.'),
         wr ? extraButton('📰', '역사 신문 · 편지', unitDone(u), !!extrasOf(profile()).writings[wr.key],
             () => go({ screen: 'writing', key: wr.key }), '이 단원의 정거장을 모두 마치면 열려요.') : null,
         investigations.length ? extraButton('🔎', '자료 탐구 · 역사 일기', true,
             investigations.every(activity => !!extrasOf(profile()).inquiries[activity.id]),
-            () => go({ screen: 'inquiry', unit: u }), '관련 정거장을 마친 뒤 자료를 읽고 내 생각을 기록해요.') : null);
+            () => go({ screen: 'inquiry', unit: u }), '관련 정거장을 마친 뒤 자료를 읽고 내 생각을 기록해요.') : null,
+    ].filter(Boolean);
+    return { all, open: all.filter(b => !b.classList.contains('locked')), locked: all.filter(b => b.classList.contains('locked')) };
 }
 
 function renderInquiryScreen() {
@@ -684,7 +704,8 @@ function stationButton(station) {
     const total = station.quest?.stages.length || 5;
     const label = { done: '🏅 완료', open: rec?.stage ? '▶ 이어서' : '▶ 출발', locked: '🔒', soon: '준비 중' }[state];
     const btn = h('button', { class: `station ${state}`, type: 'button', 'aria-disabled': state === 'locked' || state === 'soon' ? 'true' : 'false' },
-        h('span', { class: 'emoji', 'aria-hidden': 'true' }, station.emoji),
+        STOPS[station.id] ? h('span', { class: 'station-medal', 'aria-hidden': 'true', html: art[STOPS[station.id][0]] })
+            : h('span', { class: 'emoji', 'aria-hidden': 'true' }, station.emoji),
         h('span', { style: 'flex:1; min-width:0' },
             h('span', { class: 'name', style: 'display:block' }, station.name),
             h('span', { class: 'desc', style: 'display:block' }, station.desc),
@@ -712,7 +733,8 @@ function renderQuest() {
         class: `step ${i < stageIndex || (rec.done && !ui.replay) ? 'done' : i === stageIndex ? 'now' : ''}`,
     }, h('span', { 'aria-hidden': 'true' }, i < stageIndex ? '✔' : s.emoji), h('span', { class: 'step-name' }, s.title))));
 
-    mount(topbar(`${quest.emoji} ${quest.title}`, () => go({ screen: 'map' }), '🗺️ 지도'), stepsBar);
+    mount(topbar(`${quest.emoji} ${quest.title}`, () => go({ screen: 'map' }), '🗺️ 지도', { narrow: true }),
+        h('p', { class: 'quest-name' }, `${quest.emoji} ${quest.title}`), stepsBar);
 
     if (rec.done && !ui.replay) return renderQuestComplete(quest, rec);
 
@@ -801,13 +823,24 @@ function dexGrid(items, known) {
 function renderNotes() {
     const p = profile();
     const ready = stations.filter(s => s.quest);
+    const isStarted = station => { const rec = p.quests[station.id]; return !!rec && (rec.done || rec.stage >= 1 || rec.notes?.length > 0); };
+    const started = ready.filter(isStarted);
+    const notStarted = ready.filter(station => !isStarted(station));
+    // 노트가 길어지면 정거장으로 바로 가는 목차
+    const jump = started.length > 1 ? h('nav', { class: 'note-jump no-print', 'aria-label': '정거장 바로 가기' },
+        h('span', { class: 'small muted note-jump-label', 'aria-hidden': 'true' }, '바로 가기'),
+        ...started.map(station => h('button', {
+            class: 'btn btn-small', type: 'button',
+            onclick: () => { const el = document.getElementById(`note-${station.id}`); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }); },
+        }, `${station.emoji} ${station.name}`))) : null;
     mount(
-        topbar('📒 나의 역사 노트', () => go({ screen: 'map' }), '🗺️ 지도'),
+        topbar('📒 나의 역사 노트', () => go({ screen: 'map' }), '🗺️ 지도', { narrow: true }),
         h('div', { class: 'card card-accent' },
             h('h2', {}, `${p.avatar} ${p.name ? `${p.number}번 ${p.name}` : `${p.number}번 탐험가`}의 역사 노트`),
             h('p', { class: 'small muted', style: 'margin:6px 0 10px' }, '모은 유물과 내가 쓴 정리가 여기에 쌓여요.'),
             progressSummary(p),
-            h('button', { class: 'btn btn-small no-print', type: 'button', onclick: () => window.print() }, '🖨️ 인쇄하기 / PDF로 저장')),
+            h('button', { class: 'btn btn-small no-print', type: 'button', onclick: () => window.print() }, '🖨️ 인쇄하기 / PDF로 저장'),
+            jump),
         ...['u1', 'u2', 'u3'].filter(k => extrasOf(p).writings[k]).map(k => h('div', { class: 'card' },
             h('h2', { style: 'margin-bottom:10px' }, `✍️ 나의 역사 글 — ${units[writingFor(k).unit].title}`),
             writingView(extrasOf(p).writings[k], env.author()))),
@@ -816,16 +849,20 @@ function renderNotes() {
         collectedCount(p) ? h('div', { class: 'card' },
             h('h2', { style: 'margin-bottom:10px' }, `🧑‍🤝‍🧑 내가 만난 인물 (${collectedCount(p)} / ${peopleCount()})`),
             h('p', {}, people.filter(x => extrasOf(p).people[x.id]).map(x => `${x.emoji} ${x.name}`).join(' · '))) : null,
-        ...ready.map(station => {
+        ...started.map(station => {
             const rec = p.quests[station.id];
             const detectiveDone = rec && (rec.done || rec.stage >= 1);
-            return h('div', { class: 'card' },
+            return h('div', { class: 'card note-station', id: `note-${station.id}`, tabindex: '-1' },
                 h('h2', { style: 'margin-bottom:10px' }, `${station.emoji} ${station.name} ${rec?.done ? '🏅' : ''}`),
                 dexGrid(questArtifacts(station.quest), detectiveDone),
                 rec?.notes?.length
                     ? h('div', { style: 'margin-top:10px' }, ...rec.notes.map(n => h('div', { class: 'note-line' }, n)))
                     : h('p', { class: 'small muted', style: 'margin-top:10px' }, '아직 한 줄 정리를 쓰지 않았어요.'));
         }),
+        // 아직 떠나지 않은 정거장은 빈 '???' 칸을 늘어놓지 않고 이름만 한 줄로
+        notStarted.length ? h('div', { class: 'card note-later' },
+            h('h2', { style: 'margin-bottom:8px' }, '🧭 아직 떠나지 않은 정거장'),
+            h('p', { class: 'muted' }, notStarted.map(station => `${station.emoji} ${station.name}`).join(' · '))) : null,
     );
 }
 

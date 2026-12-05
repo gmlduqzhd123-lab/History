@@ -94,8 +94,8 @@ function videoGuide() {
                         h('div', {}, h('strong', {}, title), h('p', {}, description))))))));
 }
 
-// 정거장 지도의 유물 그림과 짧은 이름
-const STOPS = {
+// 정거장 지도의 유물 그림과 짧은 이름 (탐험 지도 화면의 메달에도 씀)
+export const STOPS = {
     q1: ['handaxe', '선사 시대'], q2: ['bipaDagger', '고조선'], q3: ['goldCrown', '삼국·가야'],
     q4: ['divineBell', '남북국'], q5: ['celadonVase', '고려'], q6: ['hunminBook', '조선'],
     q7: ['geojunggi', '조선 후기'], q8: ['streetcar', '개항'], q9: ['taegukgi', '독립운동'],
