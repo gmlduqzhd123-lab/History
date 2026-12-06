@@ -94,7 +94,7 @@ class OfflineReadiness(unittest.TestCase):
             page.reload(wait_until='domcontentloaded')
             status = page.locator('#offline-status')
             expect(status).to_have_attribute('data-state', 'failed')
-            expect(status).to_contain_text('파일을 모두 확인하지 못했어요')
+            expect(status).to_contain_text('인터넷 없이 쓸 파일이 조금 빠졌어요')
             status.get_by_role('button', name='다시 준비하기').click()
             expect(status).to_have_attribute('data-state', 'ready')
             self.assertTrue(page.evaluate('async () => (await fetch("img/inquiries/tenant-farmers.svg")).ok'))
@@ -113,7 +113,7 @@ class OfflineReadiness(unittest.TestCase):
             state['version'] += 1
             status.get_by_role('button', name='다시 준비하기').click()
             expect(status).to_have_attribute('data-state', 'restart')
-            expect(status).to_contain_text('열린 앱 창을 모두 닫고')
+            expect(status).to_contain_text('앱을 닫았다가 다시 열어 주세요')
             old_snapshot = page.evaluate('''async version => {
                 const cache = await caches.open(`history-quest-v${version}`);
                 return (await cache.match(new URL('index.html', location.href))).text();
@@ -234,7 +234,7 @@ class OfflineReadiness(unittest.TestCase):
                     page.goto(url, wait_until='domcontentloaded')
                     status = page.locator('#offline-status')
                     expect(status).to_have_attribute('data-state', 'failed')
-                    expect(status).to_contain_text('오프라인 준비를 마치지 못했어요')
+                    expect(status).to_contain_text("인터넷이 될 때 '다시 준비하기'를 눌러 주세요")
                     expect(status.get_by_role('button', name='다시 준비하기')).to_be_visible()
                     self.assertTrue(status.evaluate('(element) => element.getBoundingClientRect().bottom < innerHeight'))
                     self.assertFalse(page.evaluate('navigator.serviceWorker.controller !== null'))

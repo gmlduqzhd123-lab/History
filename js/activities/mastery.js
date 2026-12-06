@@ -14,6 +14,8 @@ export function renderMastery(root, stage, ctx) {
     });
 
     function start() {
+        // 세 번째 도전부터는 문제마다 힌트(오답 하나 지우기)를 미리 열어 줌
+        const easier = (ctx.record.mastery?.fails || 0) >= 2;
         // 꼭 나올 개념 + 나머지는 무작위로 골라 pick개
         const always = (stage.always || []).filter(c => byConcept.has(c));
         const others = shuffle([...byConcept.keys()].filter(c => !always.includes(c)));
@@ -67,7 +69,7 @@ export function renderMastery(root, stage, ctx) {
                 slot.append(btn);
             };
 
-            const body = renderQuestion(q, onAnswer, headRow);
+            const body = renderQuestion(q, onAnswer, headRow, { autoHint: easier });
             root.replaceChildren(h('div', { class: 'card' }, headRow, body, slot));
             scrollTop();
             focusActivity(root);
@@ -81,7 +83,11 @@ export function renderMastery(root, stage, ctx) {
                 const passMark = Math.min(stage.pass, concepts.length);
                 const passed = score >= passMark;
                 const wrongConcepts = concepts.filter(c => !firstTry.get(c));
-                ctx.record.mastery = { passed: passed || !!ctx.record.mastery?.passed, best: Math.max(score, ctx.record.mastery?.best || 0), total: concepts.length };
+                const fails = (ctx.record.mastery?.fails || 0) + (passed ? 0 : 1);
+                ctx.record.mastery = {
+                    ...ctx.record.mastery,
+                    passed: passed || !!ctx.record.mastery?.passed, best: Math.max(score, ctx.record.mastery?.best || 0), total: concepts.length, fails,
+                };
                 if (await ctx.save() === false) return;
                 // 첫 시도에 틀린 개념은 복습 상자에 넣고, 맞힌 개념은 꺼냄
                 if (await ctx.reviewUpdate?.(wrongConcepts, concepts.filter(c => firstTry.get(c))) === false) return;
@@ -115,7 +121,26 @@ export function renderMastery(root, stage, ctx) {
                                 const close = modal(h('h2', {}, '📖 요점 다시 보기'), readingReview(ctx.readingStage),
                                     nextButton('다 봤어요', () => close()));
                             }, false) : null,
-                            nextButton('🔁 새 문제로 다시 도전', start)),
+                            nextButton(fails >= 2 ? '🔁 힌트와 함께 다시 도전' : '🔁 새 문제로 다시 도전', start),
+                            // 세 번 넘게 통과하지 못하면 혼자 멈추지 않도록 '연습 통과'로 다음 단계에 갈 수 있음.
+                            // 개념 도전 통과(🏆)로는 세지 않고, 헷갈린 개념은 복습 상자에서 다시 만남.
+                            fails >= 3 ? h('div', { class: 'practice-pass' },
+                                feedbackBox('info', '세 번 도전했어요. 정말 잘 버텼어요!',
+                                    '헷갈린 개념은 복습 상자에 담아 두었어요. 다음 단계로 가서 계속 배워도 괜찮아요. 개념 도전 통과 🏆는 복습 상자에서 다시 받을 수 있어요.'),
+                                nextButton('➡️ 연습 통과로 다음 단계 가기', async event => {
+                                    if (finishing) return;
+                                    finishing = true;
+                                    const button = event.currentTarget;
+                                    button.disabled = true;
+                                    try {
+                                        ctx.record.mastery = { ...ctx.record.mastery, practice: true };
+                                        if (await ctx.save() === false) return;
+                                        await ctx.done();
+                                    } finally {
+                                        finishing = false;
+                                        if (button.isConnected) button.disabled = false;
+                                    }
+                                }, false)) : null),
                 ));
                 scrollTop();
                 focusActivity(root);
@@ -129,7 +154,7 @@ export function renderMastery(root, stage, ctx) {
 }
 
 // 문제 유형별 화면. onAnswer(correct, quick) — 복습 상자에서도 씀
-export function renderQuestion(q, onAnswer, headRow) {
+export function renderQuestion(q, onAnswer, headRow, { autoHint = false } = {}) {
     const shownAt = Date.now();
     const quick = () => Date.now() - shownAt < FAST_MS;
     const wrap = h('div');
@@ -152,16 +177,24 @@ export function renderQuestion(q, onAnswer, headRow) {
                     choice.set(item, b);
                     [...seg.children].forEach((c, i) => { c.classList.toggle('on', i === b); c.setAttribute('aria-pressed', i === b); });
                     checkBtn.disabled = choice.size < items.length;
+                    updateLeft();
                 });
                 seg.append(btn);
             });
             return { item, row };
         });
         const checkBtn = h('button', { class: 'btn btn-primary btn-block', type: 'button', disabled: true, style: 'margin-top:12px' }, '확인하기');
+        // 왜 '확인하기'가 안 눌리는지 알려 줌
+        const leftNote = h('p', { class: 'small muted disabled-reason', 'aria-live': 'polite' });
+        const updateLeft = () => {
+            const left = items.length - choice.size;
+            leftNote.textContent = left > 0 ? `👆 ${left}개를 더 고르면 확인할 수 있어요.` : '';
+        };
         checkBtn.addEventListener('click', () => {
             if (answered) return;
             answered = true;
             checkBtn.classList.add('hidden');
+            leftNote.textContent = '';
             hintBtn.disabled = true;
             let allRight = true;
             rows.forEach(({ item, row }) => {
@@ -173,7 +206,9 @@ export function renderQuestion(q, onAnswer, headRow) {
             onAnswer(allRight, quick());
         });
         hintBtn.addEventListener('click', () => { hintBtn.disabled = true; hintSlot.append(feedbackBox('info', '💡 힌트', q.hint)); });
-        wrap.append(questionHead(q.q), hintSlot, ...rows.map(r => r.row), checkBtn);
+        wrap.append(questionHead(q.q), hintSlot, ...rows.map(r => r.row), checkBtn, leftNote);
+        updateLeft();
+        if (autoHint) hintBtn.click();
         return wrap;
     }
 
@@ -214,7 +249,8 @@ export function renderQuestion(q, onAnswer, headRow) {
         }
     });
 
-    wrap.append(questionHead(q.q), hintSlot, list);
+    wrap.append(questionHead(q.q, list), hintSlot, list);
+    if (autoHint) hintBtn.click();
     return wrap;
 }
 

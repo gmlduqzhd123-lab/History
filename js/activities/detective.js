@@ -6,7 +6,7 @@ import { speakButton, stopSpeaking } from '../tts.js';
 import { tone } from '../tone.js';
 
 export function renderDetective(root, stage, ctx) {
-    let index = 0;
+    let index = Math.min(ctx.resumeAt || 0, stage.artifacts.length - 1);
 
     function showArtifact() {
         stopSpeaking();
@@ -68,7 +68,7 @@ export function renderDetective(root, stage, ctx) {
                             feedbackBox('gold', `📌 알게 된 점`, item.fact),
                             nextButton(last ? `${stage.title} 완료! 다음 단계로 ▶` : '다음 유물 조사하기 ▶', () => {
                                 if (last) ctx.done();
-                                else { index++; showArtifact(); }
+                                else { index++; ctx.savePos?.(index); showArtifact(); }
                             }),
                         );
                     },
