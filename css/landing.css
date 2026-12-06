@@ -254,6 +254,14 @@ body.landing-home { background: #f6f3ee; background-image: none; color: #1d2a31;
     .landing-header-actions .landing-bgm { width: 44px; height: 44px; font-size: 16px; }
     .landing-chip-wide { display: none; }
 }
+/* 360px 휴대폰: 영문 부제를 숨기고 여백을 줄여 설치·QR이 앱 이름 옆 맨 윗줄에 남게 */
+@media (max-width: 380px) {
+    .landing-header { column-gap: 6px; }
+    .landing-brand small { display: none; }
+    .landing-brand img { width: 28px; height: 28px; }
+    .landing-header-actions { gap: 4px; }
+    .landing-chip { padding: 0 8px; }
+}
 @media (max-width: 360px) {
     .landing-brand { font-size: 16px; }
     .landing-hero h1 { font-size: 27px; }
