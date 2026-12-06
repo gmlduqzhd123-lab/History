@@ -29,6 +29,7 @@ export function renderAdventure(root, stage, ctx) {
                 h('span', { class: 'counter' }, `장면 ${i + 1} / ${stage.steps.length}`),
                 h('span', { class: 'spacer' }),
                 speakButton(step.text, '장면 읽기')),
+            stage.steps.length >= 6 && i === Math.floor(stage.steps.length / 2) ? h('p', { class: 'rest-note' }, '☕ 절반 왔어요! 여기서 쉬어도 괜찮아요. 다음에 이 자리부터 이어서 할 수 있어요.') : null,
             artBlock(step.art, art, 'scene-art'),
             h('p', { class: 'scene' }, rich(step.text)),
             retryChoice({
@@ -36,7 +37,7 @@ export function renderAdventure(root, stage, ctx) {
                 choices: step.choices,
                 onSolved: () => {
                     learned.push(step.learned);
-                    after.append(nextButton(last ? '이야기 마무리 ▶' : '다음 장면 ▶', () => (last ? showEnding() : showStep(i + 1))));
+                    after.append(nextButton(last ? '이야기 마무리 ▶' : '다음 장면 ▶', () => { if (last) showEnding(); else { ctx.savePos?.(i + 1); showStep(i + 1); } }));
                 },
             }),
             after,
@@ -57,5 +58,10 @@ export function renderAdventure(root, stage, ctx) {
         focusActivity(root);
     }
 
-    showIntro();
+    // 중간에 나갔다 오면 하던 장면부터. 앞 장면에서 알게 된 것도 마무리에 그대로 모음
+    const resume = Math.min(ctx.resumeAt || 0, stage.steps.length - 1);
+    if (resume > 0) {
+        learned.push(...stage.steps.slice(0, resume).map(step => step.learned));
+        showStep(resume);
+    } else showIntro();
 }

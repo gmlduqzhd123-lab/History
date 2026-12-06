@@ -686,6 +686,19 @@ body { background-image: none; }
 .note-station:focus { outline: none; }
 .note-later p { margin: 0; line-height: 1.9; }
 
+/* 혼자서도 막히지 않게 (2026-12) */
+.feedback { display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 10px; }
+.feedback .fb-text { flex: 1; min-width: 0; }
+.feedback .fb-speak { flex: none; min-height: 40px; font-size: 14px; }
+.disabled-reason { margin: 8px 0 0; text-align: center; font-size: 16px; font-weight: 600; color: var(--accent-dark); }
+.disabled-reason:empty { display: none; }
+.rest-note { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: var(--good-soft); color: #14532d; font-size: 16px; font-weight: 600; text-align: center; }
+.practice-tag { margin: -4px 0 10px; font-size: 15px; font-weight: 600; color: var(--accent-dark); }
+.practice-pass { margin-top: 18px; text-align: left; }
+.blank { min-height: 44px; }
+.word-bank button { min-height: 44px; }
+@media (max-width: 480px) { .feedback { flex-direction: column-reverse; } .feedback .fb-speak { align-self: flex-end; } }
+
 @media print {
     .topbar, .quest-name, .note-jump, .register-start { display: none !important; }
 }

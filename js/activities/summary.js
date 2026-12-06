@@ -2,6 +2,7 @@
 import { h, scrollTop, toast } from '../dom.js';
 import { filterProfanity } from '../filter.js';
 import { feedbackBox, nextButton } from './common.js';
+import { speakButton } from '../tts.js';
 import { tone } from '../tone.js';
 
 // 띄어쓰기를 무시하고, 가운뎃점(·)을 ㆍ . ‧ • ・ 로 입력해도 같은 것으로 봄 (예: 3ㆍ1 운동)
@@ -115,13 +116,7 @@ export function renderSummary(root, stage, ctx) {
             return;
         }
 
-        // 한 번 틀리면 낱말 상자, 두 번 틀리면 예시 답과 "이대로 저장" 제공
-        const bankWords = stage.frames.flatMap(f => f.wordBank || []);
-        if (checks >= 1 && bankWords.length && !bankSlot.firstChild) {
-            bankSlot.append(h('div', { class: 'card card-accent', style: 'margin-top:12px' },
-                h('div', { class: 'small', style: 'margin-bottom:6px' }, '🧺 낱말 상자 — 빈칸을 누른 뒤 낱말을 누르면 들어가요'),
-                h('div', { class: 'word-bank' }, ...bankWords.map(w => h('button', { type: 'button', onclick: () => insertWord(w) }, w)))));
-        }
+        // 두 번 틀리면 예시 답과 "이대로 저장" 제공 (낱말 상자는 처음부터 보임)
         if (checks >= 2) {
             const examples = stage.frames.filter(f => f.example);
             resultSlot.append(h('div', {},
@@ -134,8 +129,24 @@ export function renderSummary(root, stage, ctx) {
         }
     });
 
+    // 쓰기가 어려운 학생도 혼자 할 수 있게 낱말 상자를 처음부터 보여 줌
+    const bankWords = stage.frames.flatMap(f => f.wordBank || []);
+    if (bankWords.length) {
+        bankSlot.append(h('div', { class: 'card card-accent', style: 'margin-top:12px' },
+            h('div', { class: 'small', style: 'margin-bottom:6px' }, '🧺 낱말 상자 — 빈칸을 누른 뒤 낱말을 누르면 들어가요'),
+            h('div', { class: 'word-bank' }, ...bankWords.map(w => h('button', { type: 'button', onclick: () => insertWord(w) }, w)))));
+    }
+    // 문장 틀 읽어 주기: 빈칸은 '빈칸', 이미 쓴 말은 그대로
+    const readFrames = () => stage.frames.map(frame => frame.parts.map(part => {
+        if (typeof part === 'string') return part;
+        const value = blanks.find(b => b.spec === part).input.value.trim();
+        return value || (part.free ? ' 내 생각 ' : ' 빈칸 ');
+    }).join('')).join(' ');
+
     root.replaceChildren(h('div', { class: 'card' },
-        h('p', { class: 'muted small' }, '빈칸에 알맞은 말을 써서 문장을 완성해 보세요.'),
+        h('div', { class: 'row', style: 'margin-bottom:6px' },
+            h('p', { class: 'muted small', style: 'flex:1;margin:0' }, '빈칸에 알맞은 말을 써서 문장을 완성해 보세요.'),
+            speakButton(readFrames, '문장 읽기')),
         ...sentences,
         bankSlot,
         checkBtn,

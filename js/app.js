@@ -136,9 +136,42 @@ function navigateAfterGuard(next, proceed) {
     else proceed();
 }
 
-function go(next, skipGuard = false) {
+// ---------- 휴대폰·태블릿의 '뒤로' 단추 ----------
+// 화면 이동을 브라우저 기록에 남겨, '뒤로'를 누르면 앱 밖이 아니라 앱 안의 이전 화면으로 감.
+// 같은 화면 안의 변화(다음 단계, 고른 곳 바뀜)는 기록을 늘리지 않음.
+let historyKey = null;
+const screenKey = u => JSON.stringify([u.screen, u.questId ?? null, u.key ?? null, u.unit ?? null, u.id ?? null, u.tab ?? null, u.opt ?? null]);
+function syncHistory(mode = 'auto') {
+    const key = screenKey(ui);
+    try {
+        const state = { historyQuest: true, ui: { ...ui, justFinished: false, focusId: null } };
+        if (mode === 'replace' || (mode === 'auto' && key === historyKey)) history.replaceState(state, '');
+        else if (mode === 'auto') history.pushState(state, '');
+    } catch { /* 기록을 남길 수 없는 환경에서도 앱은 그대로 동작 */ }
+    historyKey = key;
+}
+window.addEventListener('popstate', event => {
+    // 창(팝업)이 열려 있으면 '뒤로'는 창 닫기
+    if (document.querySelector('[role="dialog"]')) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        try { history.pushState({ historyQuest: true, ui }, ''); } catch { /* 무시 */ }
+        return;
+    }
+    // 첫 화면 안의 '배움 방법' 같은 링크로 생긴 기록은 첫 화면으로 봄
+    const target = event.state?.historyQuest ? event.state.ui : (ui.screen !== 'welcome' ? { screen: 'welcome' } : null);
+    if (!target) return;
+    if (screenBeforeNavigate) {
+        // 아직 저장하지 않은 글이 있으면 먼저 물어봄. 그동안 주소는 지금 화면으로 되돌려 둠
+        try { history.pushState({ historyQuest: true, ui }, ''); } catch { /* 무시 */ }
+        navigateAfterGuard(target, () => go(target, true));
+        return;
+    }
+    go(target, true, 'none');
+});
+
+function go(next, skipGuard = false, historyMode = 'auto') {
     if (!skipGuard && screenBeforeNavigate) {
-        navigateAfterGuard(next, () => go(next, true));
+        navigateAfterGuard(next, () => go(next, true, historyMode));
         return;
     }
     stopSpeaking();
@@ -150,6 +183,7 @@ function go(next, skipGuard = false) {
     else scrollTop();
     // 화면 안의 특정 단추로 돌아갈 때 그 단추가 보이게 함.
     if (next.focusId) document.getElementById(next.focusId)?.scrollIntoView({ block: 'nearest' });
+    syncHistory(historyMode);
 }
 
 function render({ focusHeading = false, focusId = null } = {}) {
@@ -327,6 +361,7 @@ function helpPanel() {
                 '아이패드·아이폰은 7일 넘게 안 열면 기록이 지워질 수 있어요. **📲 앱 설치**를 해 두고, 수업 끝에 **💾 이어하기 코드**를 공책에 적게 해 주세요.',
                 '교과서 출판사와 관계없이 5학년 2학기 역사(선사 시대~6·25 전쟁)의 핵심 내용으로 만들었어요. 용어·연도는 쓰시는 교과서와 한 번 대조해 주세요.',
                 '인터넷으로 한 번 열어 두면 그다음부터는 인터넷 없이 탐험할 수 있어요. 준비하지 못하면 화면 위쪽에 안내가 나오니, 인터넷에 연결한 채로 **다시 준비하기**를 눌러 주세요. **iOS 14 이상**이나 최신 **크롬·웨일·삼성 인터넷·엣지**에서 열려요.',
+                '**개념 도전**을 세 번 넘게 통과하지 못한 학생은 **연습 통과**로 다음 단계에 갈 수 있어요. 역사 노트에 "연습 통과"로 표시되고, 헷갈린 개념은 복습 상자에서 다시 풀어요.',
                 '**배경음악**은 처음에 꺼져 있어요. 학생이 화면 위쪽 🔇 버튼을 누르면 켜지고, 그 기기에서는 다음에도 켜진 채로 기억해요. 6·25 전쟁처럼 무거운 내용에서는 저절로 멈춰요.',
                 '결석한 학생 등을 위해 모든 정거장을 한꺼번에 열려면 주소 끝에 **?open=all** 을 붙여요.',
                 '**"사이트에 연결할 수 없음"** 이 뜨면: 한 번 더 새로고침(앱은 껐다 켜기)해 보세요. 학교 인터넷에서만 안 되고 휴대폰 데이터로는 열린다면, 학교 인터넷이 **gmlduqzhd123-lab.github.io** 를 막고 있는 거예요. 정보 담당 선생님께 허용을 요청해 주세요.'])),
@@ -338,7 +373,14 @@ function renderRegister() {
     let number = null;
     let avatar = avatars[0];
     const nameEl = nameInput();
-    const updateStart = () => { startBtn.disabled = !number || !cleanName(nameEl.value); };
+    // '탐험 시작!'이 왜 안 눌리는지 바로 아래에 알려 줌
+    const startNote = h('p', { class: 'disabled-reason', 'aria-live': 'polite' });
+    const updateStart = () => {
+        const name = cleanName(nameEl.value);
+        startBtn.disabled = !number || !name;
+        startNote.textContent = !name && !number ? '✍️ 이름을 쓰고 🔢 번호를 골라 주세요.'
+            : !name ? '✍️ 1번에 이름을 써 주세요.' : !number ? '🔢 2번에서 번호를 골라 주세요.' : '';
+    };
     nameEl.addEventListener('input', () => updateStart());
     nameEl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) nameEl.blur(); });
     const numGrid = h('div', { class: 'num-grid' });
@@ -384,8 +426,9 @@ function renderRegister() {
         h('div', { class: 'card' }, h('h2', { style: 'margin-bottom:6px' }, '2. 내 번호를 골라요'),
             h('p', { class: 'muted small' }, '우리 반 번호예요. 이어하기 코드에 쓰여요.'), numGrid),
         h('div', { class: 'card' }, h('h2', { style: 'margin-bottom:12px' }, '3. 탐험가 캐릭터를 골라요'), avGrid),
-        h('div', { class: 'register-start' }, startBtn),
+        h('div', { class: 'register-start' }, startBtn, startNote),
     );
+    updateStart();
 }
 
 function renderCodeEntry() {
@@ -740,11 +783,14 @@ function renderQuest() {
 
     const stage = quest.stages[stageIndex];
     const content = h('div');
+    // 단계 중간(카드·유물·장면)에서 나갔다 오면 그 자리부터 이어서
+    const resumeAt = !ui.replay && rec.pos?.stage === stageIndex && Number.isInteger(rec.pos.i) ? rec.pos.i : 0;
     mount(
         h('div', { class: 'stage-head' },
             h('span', { class: 'emoji', 'aria-hidden': 'true' }, stage.emoji),
             h('div', {}, h('h2', {}, stage.title), h('div', { class: 'stage-goal' }, stage.goal))),
         ui.replay ? h('div', { class: 'feedback info', style: 'margin:0 0 12px' }, '🔁 복습 중이에요. 도장과 기록은 그대로 남아 있어요.') : null,
+        resumeAt > 0 ? h('div', { class: 'feedback info resume-note', style: 'margin:0 0 12px' }, '📌 지난번에 하던 곳부터 이어서 해요.') : null,
         content,
     );
 
@@ -752,6 +798,12 @@ function renderQuest() {
     const ctx = {
         record: ui.replay ? { ...rec, notes: [...rec.notes] } : rec, // 복습 중에는 기록을 바꾸지 않음
         readingStage: quest.stages.find(s => s.type === 'reading'),
+        resumeAt,
+        savePos: i => {
+            if (ui.replay || profile()?.quests[quest.id] !== rec) return;
+            rec.pos = { stage: stageIndex, i };
+            persist();
+        },
         reviewUpdate: (wrong, right) => {
             if (profile()?.quests[quest.id] !== rec) return false;
             updateReview(profile(), quest.id, wrong, right);
@@ -769,6 +821,7 @@ function renderQuest() {
                 return go(next < quest.stages.length ? { ...ui, stageIndex: next } : { screen: 'quest', questId: quest.id, replay: false });
             }
             rec.stage = stageIndex + 1;
+            delete rec.pos;
             if (rec.stage >= quest.stages.length) { rec.done = true; rec.doneAt = Date.now(); }
             if (!await persist()) return;
             go({ screen: 'quest', questId: quest.id, replay: false, justFinished: rec.done });
@@ -854,6 +907,8 @@ function renderNotes() {
             const detectiveDone = rec && (rec.done || rec.stage >= 1);
             return h('div', { class: 'card note-station', id: `note-${station.id}`, tabindex: '-1' },
                 h('h2', { style: 'margin-bottom:10px' }, `${station.emoji} ${station.name} ${rec?.done ? '🏅' : ''}`),
+                rec?.mastery?.practice && !rec.mastery.passed
+                    ? h('p', { class: 'practice-tag' }, '🔁 개념 도전은 연습 통과 — 복습 상자에서 다시 도전해요') : null,
                 dexGrid(questArtifacts(station.quest), detectiveDone),
                 rec?.notes?.length
                     ? h('div', { style: 'margin-top:10px' }, ...rec.notes.map(n => h('div', { class: 'note-line' }, n)))
@@ -944,6 +999,7 @@ function showInstallGuide() {
 // 이 기기에 탐험가가 한 명뿐이면 바로 지도로, 여러 명이면(공용 태블릿) 시작 화면에서 자기 번호를 고름
 if (profile() && Object.keys(data.profiles).length === 1) ui = { screen: 'map' };
 render();
+syncHistory('replace');
 
 // 브라우저가 공간이 모자랄 때나 오래 안 쓴 사이트를 정리할 때 기록을 지우지 않도록 요청
 // (사파리는 7일 넘게 안 연 사이트의 기록을 지울 수 있음 → 홈 화면에 설치하면 안전)

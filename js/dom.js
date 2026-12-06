@@ -46,7 +46,8 @@ export function shuffle(list) {
 export function toast(message) {
     const el = h('div', { class: 'toast', role: 'status' }, message);
     document.body.append(el);
-    setTimeout(() => el.remove(), 2200);
+    // 읽기가 느린 학생도 다 읽을 수 있게 글 길이에 맞춰 4~8초 보여 줌
+    setTimeout(() => el.remove(), Math.min(8000, Math.max(4000, String(message).length * 120)));
 }
 
 const openModals = [];

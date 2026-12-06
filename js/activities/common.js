@@ -7,16 +7,25 @@ import { hasPicture, fillPicture, creditLine } from '../picture.js';
 const FAST_MS = 2000; // 이보다 빨리 고른 오답은 "찍은" 것으로 봄
 
 export function feedbackBox(kind, title, body) {
-    return h('div', { class: `feedback ${kind}`, role: 'status' },
+    const text = h('div', { class: 'fb-text' },
         title ? h('div', { class: 'fb-title' }, title) : null,
-        body ? h('div', {}, typeof body === 'string' ? rich(body) : body) : null,
-    );
+        body ? h('div', {}, typeof body === 'string' ? rich(body) : body) : null);
+    // 설명이 있으면 읽어 주기(글 읽기가 느린 학생도 혼자 해설을 들을 수 있게)
+    const speak = body ? speakButton(() => text.textContent, '설명 읽기') : null;
+    if (speak) speak.classList.add('fb-speak');
+    return h('div', { class: `feedback ${kind}`, role: 'status' }, speak, text);
 }
 
-export function questionHead(text) {
+// choicesFrom: 보기 목록 요소. 주면 '문제 읽기'가 화면에 보이는 순서대로 보기도 읽어 줌
+export function questionHead(text, choicesFrom = null) {
+    const read = () => {
+        const options = choicesFrom ? [...choicesFrom.querySelectorAll('.choice:not(.eliminated)')]
+            .map((btn, i) => `${i + 1}번, ${btn.lastElementChild?.textContent || btn.textContent}`) : [];
+        return [plain(text), ...options].join('. ');
+    };
     return h('div', { class: 'row' },
         h('h3', { style: 'flex:1; min-width: 200px;' }, rich(text)),
-        speakButton(() => text, '문제 읽기'),
+        speakButton(read, '문제 읽기'),
     );
 }
 
@@ -68,7 +77,7 @@ export function retryChoice({ question, choices, onSolved, twoCol = false }) {
         list.append(btn);
     });
 
-    wrap.append(questionHead(question), list, feedbackSlot);
+    wrap.append(questionHead(question, list), list, feedbackSlot);
     return wrap;
 }
 

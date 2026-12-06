@@ -7,7 +7,8 @@ import { retryChoice, nextButton, artBlock, focusActivity } from './common.js';
 const MIN_READ_MS = 2500; // 읽지 않고 바로 넘기지 않도록 잠깐 기다림
 
 export function renderReading(root, stage, ctx) {
-    let index = 0;
+    // 중간에 나갔다 오면 읽던 카드부터(ctx.resumeAt)
+    let index = Math.min(ctx.resumeAt || 0, stage.cards.length - 1);
 
     function showCard() {
         stopSpeaking();
@@ -36,7 +37,7 @@ export function renderReading(root, stage, ctx) {
                     onSolved: () => {
                         checkSlot.append(nextButton(last ? `${stage.title} 완료! 다음 단계로 ▶` : '다음 카드 ▶', () => {
                             if (last) ctx.done();
-                            else { index++; showCard(); }
+                            else { index++; ctx.savePos?.(index); showCard(); }
                         }));
                     },
                 }),
@@ -50,6 +51,8 @@ export function renderReading(root, stage, ctx) {
                     h('span', { class: 'counter' }, `카드 ${index + 1} / ${stage.cards.length}`),
                     h('span', { class: 'spacer' }),
                     speakButton(fullText, '읽어 주기')),
+                // 카드가 많은 정거장은 가운데에서 쉬어 가도 된다고 알려 줌
+                stage.cards.length >= 6 && index === Math.floor(stage.cards.length / 2) ? h('p', { class: 'rest-note' }, '☕ 절반 왔어요! 여기서 쉬어도 괜찮아요. 다음에 이 자리부터 이어서 할 수 있어요.') : null,
                 artBlock(card.art, art),
                 h('h2', { class: 'center', style: 'margin-bottom:12px' }, card.title),
                 h('div', { class: 'story-text' }, ...card.text.map(p => h('p', {}, rich(p)))),

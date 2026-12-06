@@ -58,7 +58,7 @@ export function prepareOffline(toast) {
         }
     }
     function failed() {
-        show('failed', '오프라인 준비를 마치지 못했어요. 인터넷 연결을 확인하고 다시 준비해 주세요.');
+        show('failed', '📶 인터넷 없이도 쓰려면 준비가 더 필요해요. 인터넷이 될 때 \'다시 준비하기\'를 눌러 주세요.');
     }
     async function checkReady(currentAttempt) {
         const active = registration?.active;
@@ -77,9 +77,9 @@ export function prepareOffline(toast) {
         const waiting = registration.waiting;
         if (waiting && await storedOfflineFiles(waiting)) {
             if (currentAttempt !== attempt || currentCheck !== checking) return;
-            show('restart', '새 오프라인 파일이 준비됐어요. 열린 앱 창을 모두 닫고 다시 열어 주세요.');
+            show('restart', '✨ 새 버전이 준비됐어요. 앱을 닫았다가 다시 열어 주세요.');
         } else if (currentAttempt === attempt && currentCheck === checking) {
-            show('failed', '오프라인 파일을 모두 확인하지 못했어요. 인터넷에 연결한 뒤 다시 준비해 주세요.');
+            show('failed', '📶 인터넷 없이 쓸 파일이 조금 빠졌어요. 인터넷이 될 때 \'다시 준비하기\'를 눌러 주세요.');
         }
     }
     function watchWorker(worker, currentAttempt) {
@@ -140,7 +140,7 @@ export function prepareOffline(toast) {
         }
     }
     if (!('serviceWorker' in navigator) || !window.isSecureContext) {
-        show('unavailable', '이 브라우저에서는 오프라인 준비를 할 수 없어요. 인터넷에 연결해서 사용해 주세요.');
+        show('unavailable', '📶 이 브라우저에서는 인터넷이 될 때만 탐험할 수 있어요.');
         return;
     }
     start();
