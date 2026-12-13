@@ -14,6 +14,8 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 VIDEO = 'media/history-quest-guide.mp4'
+# 브라우저는 WebM을 먼저 고르고, 재생할 수 없으면 MP4를 받아요. 두 후보 모두 같은 선택 영상으로 다뤄요.
+VIDEOS = (VIDEO, 'media/history-quest-guide.webm')
 
 
 class GuideVideoOffline(unittest.TestCase):
@@ -23,7 +25,7 @@ class GuideVideoOffline(unittest.TestCase):
 
         class Handler(SimpleHTTPRequestHandler):
             def do_GET(self):
-                if self.path.split('?')[0].endswith('/' + VIDEO):
+                if self.path.split('?')[0].endswith(tuple('/' + v for v in VIDEOS)):
                     state['video_requests'].append(self.headers.get('Range'))
                     if state['fail_video']:
                         self.send_error(503, 'Synthetic optional-video failure')

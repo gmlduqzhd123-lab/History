@@ -16,6 +16,8 @@ from playwright.sync_api import expect, sync_playwright
 
 BASE = os.environ.get('HISTORY_TEST_BASE_URL', 'http://localhost:8000/')
 MEDIA = 'media/history-quest-guide.mp4'
+WEBM = 'media/history-quest-guide.webm'
+TYPES = {MEDIA: 'video/mp4', WEBM: 'video/webm'}
 
 
 class RangeHandler(SimpleHTTPRequestHandler):
@@ -25,9 +27,10 @@ class RangeHandler(SimpleHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        if urlsplit(self.path).path != '/' + MEDIA:
+        path = urlsplit(self.path).path.lstrip('/')
+        if path not in TYPES:
             return super().do_GET()
-        body = (Path(self.directory) / MEDIA).read_bytes()
+        body = (Path(self.directory) / path).read_bytes()
         length = len(body)
         match = re.fullmatch(r'bytes=(\d+)-(\d*)', self.headers.get('Range', ''))
         start, end = 0, length - 1
@@ -41,7 +44,7 @@ class RangeHandler(SimpleHTTPRequestHandler):
                 self.end_headers()
                 return
         self.send_response(206 if match else 200)
-        self.send_header('Content-Type', 'video/mp4')
+        self.send_header('Content-Type', TYPES[path])
         self.send_header('Accept-Ranges', 'bytes')
         self.send_header('Content-Length', str(end - start + 1))
         if match:
@@ -123,8 +126,12 @@ class GuideVideo(unittest.TestCase):
         expect(video).to_have_attribute('aria-hidden', 'true')
         expect(guide.get_by_role('button', name='45초 사용법 영상 재생하기', exact=True)).to_be_visible()
         expect(video).to_have_attribute('aria-describedby', 'landing-video-note')
-        expect(video.locator('source')).to_have_attribute('src', MEDIA)
-        expect(video.locator('source')).to_have_attribute('type', 'video/mp4')
+        # WebM을 먼저 시도하고, 재생할 수 없는 기기는 MP4로 넘어가요.
+        expect(video.locator('source')).to_have_count(2)
+        expect(video.locator('source').first).to_have_attribute('src', WEBM)
+        expect(video.locator('source').first).to_have_attribute('type', re.compile('^video/webm'))
+        expect(video.locator('source').last).to_have_attribute('src', MEDIA)
+        expect(video.locator('source').last).to_have_attribute('type', 'video/mp4')
         track = video.locator('track')
         expect(track).to_have_attribute('kind', 'captions')
         expect(track).to_have_attribute('srclang', 'ko')
@@ -148,13 +155,14 @@ class GuideVideo(unittest.TestCase):
         self.assertFalse(video.evaluate('el => el.muted'))
         self.assertEqual(video.evaluate('el => el.volume'), 1)
         self.assertEqual(video.evaluate('el => el.currentTime'), 0)
-        self.assertFalse(any(url.endswith(MEDIA) for url in requests),
+        self.assertFalse(any(url.endswith((MEDIA, WEBM)) for url in requests),
                          'The introductory movie must not download during an ordinary first visit.')
         self.assertIsNone(page.evaluate('localStorage.getItem("history-quest:v1")'))
 
     def test_failed_video_shows_connection_guidance_and_user_can_retry(self):
         page, _ = self.page(390)
-        page.route('**/' + MEDIA, lambda route: route.abort())
+        # 두 영상 후보(WebM·MP4)가 모두 실패해야 연결 안내가 나와요
+        page.route('**/media/history-quest-guide.*', lambda route: route.abort() if route.request.url.split('?')[0].endswith(('.mp4', '.webm')) else route.continue_())
         video = page.locator('#video-guide video')
         cover = page.get_by_role('button', name='45초 사용법 영상 재생하기', exact=True)
         cover.focus()
@@ -167,7 +175,7 @@ class GuideVideo(unittest.TestCase):
         expect(direct).to_have_attribute('target', '_blank')
         retry = page.get_by_role('button', name='다시 재생하기', exact=True)
         expect(retry).to_be_visible()
-        page.unroute('**/' + MEDIA)
+        page.unroute('**/media/history-quest-guide.*')
         retry.focus()
         page.keyboard.press('Enter')
         page.wait_for_function('''() => {
@@ -226,9 +234,9 @@ class GuideVideo(unittest.TestCase):
                 self.assertGreater(box['width'], 250)
                 self.assertGreaterEqual(box['x'], 0)
                 self.assertLessEqual(box['x'] + box['width'], width)
-                expect(page.get_by_role('link', name='사용법 영상 보기 →', exact=True)).to_have_attribute('href', '#video-guide')
+                expect(page.get_by_role('button', name='45초 사용법 영상 재생하기', exact=True)).to_be_visible()
 
-    def test_real_mp4_plays_pauses_seeks_and_loads_korean_cues(self):
+    def test_real_video_plays_pauses_seeks_and_loads_korean_cues(self):
         # Test the real file against the HTTP feature that native seeking needs.
         # All other checks retain the developer's configured static origin.
         handler = partial(RangeHandler, directory=str(Path(__file__).resolve().parent.parent))

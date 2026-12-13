@@ -1,6 +1,24 @@
 import { h } from './dom.js';
+import { photos } from '../content/photos.js';
 
 let offlineStatus = null;
+let photosWarmed = false;
+
+// 유물 사진은 설치 때 받지 않아요(오래된 태블릿·느린 학교망에서 첫 준비가 빨리 끝나게).
+// 오프라인 준비가 끝난 뒤 기기가 한가할 때 한 장씩 받아 두면 서비스 워커가 따로 저장해요.
+// 데이터 절약 모드이거나 인터넷이 끊기면 받지 않고, 처음 볼 때 받아요.
+function warmPhotos() {
+    if (photosWarmed || !navigator.onLine || navigator.connection?.saveData) return;
+    photosWarmed = true;
+    const queue = [...new Set(Object.values(photos).map(photo => photo.src))];
+    const idle = window.requestIdleCallback || (fn => setTimeout(fn, 400));
+    const next = () => {
+        const src = queue.shift();
+        if (!src || !navigator.onLine) return;
+        fetch(src, { priority: 'low' }).catch(() => {}).finally(() => idle(next));
+    };
+    idle(next);
+}
 
 function storedOfflineFiles(worker) {
     return new Promise(resolve => {
@@ -52,6 +70,7 @@ export function prepareOffline(toast) {
     }
     function ready() {
         show('ready', '✓ 오프라인 준비 완료 · 인터넷이 없어도 탐험할 수 있어요.');
+        warmPhotos();
         if (!updateNotified && registration?.waiting && navigator.serviceWorker.controller) {
             updateNotified = true;
             toast('새 버전이 준비됐어요. 열린 앱 창을 모두 닫고 다시 열면 새 버전으로 사용할 수 있어요.');

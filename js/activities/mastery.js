@@ -1,6 +1,7 @@
 // ④ 개념 도전: 개념마다 한 문제씩, 틀린 개념은 한 번 더 확인 (비슷한 문제가 있으면 그 문제로, 점수는 첫 시도만 셈)
 import { h, rich, shuffle, scrollTop, modal } from '../dom.js';
 import { feedbackBox, questionHead, nextButton, focusActivity } from './common.js';
+import { glossaryBox } from '../glossary.js';
 import { readingReview } from './reading.js';
 import { tone } from '../tone.js';
 
@@ -49,9 +50,12 @@ export function renderMastery(root, stage, ctx) {
                 if (correct) {
                     fastWrongs = 0;
                     slot.append(feedbackBox('good', retry ? tone('retryCorrect') : tone('correct'), q.explain));
+                    // 낱말 뜻은 답을 고른 뒤에만 보여 줘요(문제를 풀기 전에 보이면 답을 알려 주게 됨)
+                    slot.append(glossaryBox(q.q, q.explain) || '');
                 } else {
                     fastWrongs = quick ? fastWrongs + 1 : 0;
                     slot.append(feedbackBox('bad', '📚 이렇게 기억해요', q.explain));
+                    slot.append(glossaryBox(q.q, q.explain) || '');
                     if (!retry) {
                         const again = pickQuestion(q.concept, q);
                         queue.push({ q: again, retry: true, same: again === q });

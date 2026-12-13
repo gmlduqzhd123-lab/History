@@ -191,7 +191,7 @@ export function newProfile(number, avatar, name = '') {
 }
 
 // 더 탐험하기 활동 기록. 쓴 글과 자료 탐구는 이 기기에만 남고 이어하기 코드에는 담기지 않음
-const EXTRA_KEYS = ['timeline', 'review', 'people', 'places', 'writings', 'inquiries'];
+const EXTRA_KEYS = ['timeline', 'review', 'people', 'places', 'writings', 'inquiries', 'mindmaps'];
 export function extrasOf(profile) {
     profile.extras = mapOf(profile.extras);
     for (const key of EXTRA_KEYS) {

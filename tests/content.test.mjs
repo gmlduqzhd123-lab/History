@@ -90,3 +90,79 @@ test('worksheet picks the requested number of questions with valid answers, spre
     const concepts = new Set(picked.map(item => item.q.concept));
     assert.ok(concepts.size >= 8, 'questions should be spread across concepts');
 });
+
+import { GLOSSARY } from '../content/glossary.js';
+import { STORIES } from '../content/stories.js';
+import { MINDMAPS } from '../content/mindmaps.js';
+import { LESSONS, TEXTBOOK } from '../content/textbook.js';
+import { units } from '../content/quests.js';
+import { timelines } from '../content/timeline.js';
+import { pickExtras, parseCodes, misconceptions } from '../js/teacher.js';
+import { encodeProgress } from '../js/code.js';
+import { questOrder, avatars } from '../content/quests.js';
+
+test('glossary entries are complete and unique', () => {
+    const seen = new Set();
+    for (const entry of GLOSSARY) {
+        for (const key of ['term', 'easy', 'en', 'vi', 'zh']) assert.ok(entry[key], `${entry.term}: ${key}`);
+        assert.ok(!seen.has(entry.term), `duplicate ${entry.term}`);
+        seen.add(entry.term);
+    }
+    const allText = stations.flatMap(reading).flatMap(card => [card.title, ...card.text]).join(' ').replace(/\*\*/g, '');
+    const unused = GLOSSARY.filter(e => ![e.term, ...(e.also || [])].some(t => allText.includes(t)));
+    assert.ok(unused.length <= 8, `glossary terms never shown in reading cards: ${unused.map(e => e.term).join(', ')}`);
+});
+
+test('every station has a story with one correct check answer', () => {
+    for (const s of stations) {
+        const story = STORIES[s.id];
+        assert.ok(story?.title && story.text.length >= 2, s.id);
+        assert.equal(story.check.choices.filter(c => c.correct).length, 1, s.id);
+    }
+});
+
+test('mind maps cover every unit with distinct blanks and distractors', () => {
+    assert.equal(MINDMAPS.length, units.length);
+    for (const map of MINDMAPS) {
+        const answers = map.branches.flatMap(b => b.lines.map(l => l.match(/\[([^\]]+)\]/)?.[1]));
+        assert.ok(answers.every(Boolean), `every line has a blank in unit ${map.unit}`);
+        assert.equal(new Set(answers).size, answers.length);
+        assert.ok(map.extra.every(word => !answers.includes(word)));
+    }
+});
+
+test('textbook lessons point at real reading cards and every station has pages', () => {
+    for (const s of stations) assert.ok(TEXTBOOK.pages[s.id], s.id);
+    for (const lesson of LESSONS) {
+        const station = stations.find(s => s.id === lesson.station);
+        assert.ok(station, lesson.title);
+        assert.ok(lesson.card < reading(station).length, `${lesson.title} card ${lesson.card}`);
+        assert.ok(units[lesson.unit].stations.includes(station), `${lesson.title} unit`);
+    }
+});
+
+test('worksheet thinking questions come from the chosen scope', () => {
+    const extras = pickExtras(units[0].stations);
+    assert.ok(extras.sort && extras.order && extras.writing);
+    assert.equal(extras.sort.items.length, 4);
+    assert.equal(extras.order.shown.length, 4);
+    const line = timelines.find(t => t.unit === 0).events;
+    const positions = extras.order.answer.map(mark => line.indexOf(extras.order.shown['㉠㉡㉢㉣'.indexOf(mark)]));
+    assert.deepEqual(positions, [...positions].sort((a, b) => a - b), 'answer key lists events in time order');
+});
+
+test('class roster reads pasted resume codes and reports misconceptions', () => {
+    const code = encodeProgress({ number: 7, avatar: avatars[1], quests: { q1: { done: true }, q2: { stage: 3 } } }, questOrder, avatars);
+    const { rows, bad } = parseCodes(`김하늘 ${code}\n잘못된 줄 12345\n${code.replace('-', '')}`);
+    assert.equal(rows.length, 2);
+    assert.equal(bad.length, 1);
+    assert.equal(rows[0].name, '김하늘');
+    assert.equal(rows[0].number, 7);
+    assert.equal(rows[0].quests.q1.done, true);
+    const report = misconceptions([
+        { extras: { review: { 'q1|settle': { q: 'q1', c: 'settle' } } } },
+        { extras: { review: { 'q1|settle': { q: 'q1', c: 'settle' }, 'q2|bronze': { q: 'q2', c: 'bronze' } } } },
+    ]);
+    assert.equal(report[0].count, 2);
+    assert.equal(report[0].station.id, 'q1');
+});

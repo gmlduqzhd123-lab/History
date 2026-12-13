@@ -65,6 +65,9 @@ function videoGuide() {
         },
         onloadeddata: () => { errorMessage.textContent = ''; fallback.hidden = true; },
     },
+    // WebM(VP9)을 먼저 두고, 재생하지 못하는 기기(아이패드 등)는 MP4로 넘어가요.
+    // 오류 안내는 마지막 후보(MP4)까지 실패했을 때만 띄워요.
+    h('source', { src: 'media/history-quest-guide.webm', type: 'video/webm; codecs="vp9, opus"' }),
     h('source', { src: 'media/history-quest-guide.mp4', type: 'video/mp4', onerror: showError }),
     h('track', {
         kind: 'captions', src: 'media/history-quest-guide.ko.vtt', srclang: 'ko', label: '한국어', default: true,
