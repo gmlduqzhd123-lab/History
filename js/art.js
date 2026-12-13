@@ -7,14 +7,14 @@ const ground = `<ellipse cx="100" cy="176" rx="72" ry="10" fill="#e6d5b8"/>`;
 export const art = {
     // 조선 총독부 농림국(1938)의 소작농 비율; 교과서 126쪽 수치를 재구성
     tenantFarmers: `<svg viewBox="0 0 640 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="전체 농가 중 소작농 비율: 1916년 36.8%, 1924년 42.2%, 1932년 54.8%. 세로축 0~100%." style="width:100%;height:auto;max-width:640px"><image href="img/inquiries/tenant-farmers.svg" width="640" height="480"/></svg>`,
-    // 주먹도끼: 한쪽이 뾰족한 아몬드 모양, 돌을 떼어 낸 자국
+    // 주먹 도끼: 한쪽이 뾰족한 아몬드 모양, 돌을 떼어 낸 자국
     handaxe: svg(`
         <defs><linearGradient id="ha" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#b7a58f"/><stop offset="1" stop-color="#7d6a55"/></linearGradient></defs>
         ${ground}
         <path d="M100 18 C124 40 150 92 146 130 C142 162 120 174 100 174 C80 174 58 162 54 130 C50 92 76 40 100 18 Z" fill="url(#ha)" stroke="#5b4a3a" stroke-width="3"/>
         <path d="M100 18 L92 60 L70 78 M92 60 L112 70 L128 58 M112 70 L108 108 L80 116 M108 108 L136 118 M80 116 L66 146 M108 108 L100 150 L124 156 M100 150 L78 162" fill="none" stroke="#5b4a3a" stroke-width="2" opacity="0.6"/>
         <path d="M86 40 L78 70 L92 60 Z M118 84 L134 100 L114 96 Z M70 124 L84 140 L68 150 Z" fill="#fff" opacity="0.18"/>
-    `, '주먹도끼'),
+    `, '주먹 도끼'),
 
     // 빗살무늬 토기: 밑이 뾰족한 토기와 빗살 무늬
     combPot: svg(`

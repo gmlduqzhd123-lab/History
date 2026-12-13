@@ -1,6 +1,6 @@
 // 한 버전의 앱 파일을 모두 저장한 뒤에만 사용함.
 // 업데이트는 이전 버전을 쓰는 탭이 모두 닫힐 때 적용하여 실행 중인 파일이 섞이지 않게 함.
-const CACHE = 'history-quest-v60';
+const CACHE = 'history-quest-v62';
 const RUNTIME_CACHE = `${CACHE}-runtime`;
 const FILES = [
     './',
@@ -28,6 +28,7 @@ const FILES = [
     'js/challenge.js',
     'content/easy.js',
     'content/challenge.js',
+    'content/textbook.js',
     'js/dom.js',
     'js/storage.js',
     'js/tts.js',
@@ -55,6 +56,29 @@ const FILES = [
     'content/writings.js',
     'js/extras/inquiry.js',
     'content/inquiries.js',
+    'img/angbuilgu.jpg',
+    'img/bipaDagger.jpg',
+    'img/celadonVase.jpg',
+    'img/cheugugi.jpg',
+    'img/combPot.jpg',
+    'img/declaration.jpg',
+    'img/divineBell.jpg',
+    'img/dmzFence.jpg',
+    'img/dolmen.jpg',
+    'img/dongnipNews.jpg',
+    'img/dongnipmun.jpg',
+    'img/goldCrown.jpg',
+    'img/handaxe.jpg',
+    'img/hunminBook.jpg',
+    'img/incenseBurner.jpg',
+    'img/jikjiBook.jpg',
+    'img/liberation.jpg',
+    'img/provisionalGov.jpg',
+    'img/samgang.jpg',
+    'img/sangpyeong.jpg',
+    'img/seodangPainting.jpg',
+    'img/seokgatap.jpg',
+    'img/seokguram.jpg',
     'img/inquiries/seoul-streetcar-loc.jpg',
     'img/inquiries/tenant-farmers.svg',
     'content/q1-stone-age.js',

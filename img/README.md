@@ -19,10 +19,41 @@
 - **위키미디어 공용** (commons.wikimedia.org): "퍼블릭 도메인"이나 CC 라이선스(CC BY, CC BY-SA) 사진. CC 사진은 credit에 촬영자와 라이선스를 적어요.
 - ❌ 블로그·쇼핑몰·교과서 사진처럼 출처가 불분명하거나 이용 허락이 없는 사진은 넣지 마세요.
 
+## 지금 들어 있는 사진 (2026-12)
+아래 23장은 위키미디어 공용에서 이용 조건(퍼블릭 도메인, CC0, CC BY, CC BY-SA, 공공누리 제1유형)을 하나씩 확인하고 넣었어요. 원본 쪽에서 촬영자와 라이선스 전문을 볼 수 있어요. CC BY-SA 사진을 고쳐 쓰면 같은 라이선스로 나눠야 해요.
+나머지 유물(갈돌과 갈판, 반달 돌칼, 무용총 수렵도, 덩이쇠, 발해 수막새, 팔만대장경판, 거북선, 거중기, 척화비, 태극기, 우리말 사전 원고, 5·10 총선거 투표함, 천막 학교 등)은 자유 이용 사진을 찾지 못해 그림 그대로예요.
+
+| 이름(key) | 파일 | 출처·라이선스 | 원본 |
+|---|---|---|---|
+| `handaxe` | `img/handaxe.jpg` | Ismoon, CC BY-SA 4.0 | [원본](https://commons.wikimedia.org/wiki/File%3AHandaxe._Jeongok_ri._Gyeonggi_do._National_Museum_of_Korea.jpg) |
+| `combPot` | `img/combPot.jpg` | 국립중앙박물관, 공공누리 제1유형 | [원본](https://commons.wikimedia.org/wiki/File%3AComb-pattern_pottery.jpg) |
+| `dolmen` | `img/dolmen.jpg` | ChongDae, CC BY-SA 3.0 | [원본](https://commons.wikimedia.org/wiki/File%3AGanghwa_Bugeun-ri_dolmen.jpg) |
+| `seokguram` | `img/seokguram.jpg` | 문화재청(현 국가유산청), 공공누리 제1유형 | [원본](https://commons.wikimedia.org/wiki/File%3AFront_view_of_Buddha_at_Seokguram.jpg) |
+| `seokgatap` | `img/seokgatap.jpg` | Christophe95, CC BY-SA 4.0 | [원본](https://commons.wikimedia.org/wiki/File%3ASeokgatap_at_Bulguksa.jpg) |
+| `divineBell` | `img/divineBell.jpg` | Josep Panadero, CC BY-SA 4.0 | [원본](https://commons.wikimedia.org/wiki/File%3ABell_of_King_Seongdeok.National_Museum_of_Gyeongju.Korea.2018.P1410597.jpg) |
+| `celadonVase` | `img/celadonVase.jpg` | The Metropolitan Museum of Art, CC0 | [원본](https://commons.wikimedia.org/wiki/File%3A%EC%B2%AD%EC%9E%90_%EC%83%81%EA%B0%90_%EA%B5%AC%EB%A6%84_%ED%95%99_%EB%AC%B4%EB%8A%AC_%EB%A7%A4%EB%B3%91_%EA%B3%A0%EB%A0%A4-%E9%9D%91%E7%A3%81%E8%B1%A1%E5%B5%8C%E9%9B%B2%E9%B6%B4%E6%96%87%E6%A2%85%E7%94%81_%E9%AB%98%E9%BA%97-Maebyeong_decorated_with_cranes_and_clouds_MET_DP240197.jpg) |
+| `jikjiBook` | `img/jikjiBook.jpg` | 프랑스 국립 도서관(BnF) 소장, 퍼블릭 도메인 | [원본](https://commons.wikimedia.org/wiki/File%3AJikji_pages.jpg) |
+| `angbuilgu` | `img/angbuilgu.jpg` | Bernat Agulló, CC BY-SA 2.0 | [원본](https://commons.wikimedia.org/wiki/File%3ASeoul-Gyeongbokgung-Sundial-02.jpg) |
+| `cheugugi` | `img/cheugugi.jpg` | Jocelyndurrey, CC BY-SA 4.0 | [원본](https://commons.wikimedia.org/wiki/File%3A%EC%B8%A1%EC%9A%B0%EA%B8%B0_%281%29.JPG) |
+| `bipaDagger` | `img/bipaDagger.jpg` | Gary Lee Todd, CC BY-SA 4.0 | [원본](https://commons.wikimedia.org/wiki/File%3ALiaoning-type_bronze_dagger.National_Museum_of_Korea.jpg) |
+| `goldCrown` | `img/goldCrown.jpg` | Seon Kwang Haengja, CC BY 3.0 | [원본](https://commons.wikimedia.org/wiki/File%3AKorea-Silla_kingdom-Gold_crown_from_Hwangnam_Daechong-No.191-01C.jpg) |
+| `incenseBurner` | `img/incenseBurner.jpg` | Gary Todd, CC0 | [원본](https://commons.wikimedia.org/wiki/File%3ABaekje_Gilt_Bronze_Incense_Burner%2C_6th-7th_Cent._%2830165906226%29.jpg) |
+| `hunminBook` | `img/hunminBook.jpg` | Kbarends, 퍼블릭 도메인 · 국립중앙박물관 전시 복제본 | [원본](https://commons.wikimedia.org/wiki/File%3AHunminjeongeumhaerye.jpg) |
+| `samgang` | `img/samgang.jpg` | 문화재청(현 국가유산청), 공공누리 제1유형 | [원본](https://commons.wikimedia.org/wiki/File%3A%EC%82%BC%EA%B0%95%ED%96%89%EC%8B%A4%EB%8F%84.jpg) |
+| `sangpyeong` | `img/sangpyeong.jpg` | Donald Trung Quoc Don, CC BY-SA 4.0 | [원본](https://commons.wikimedia.org/wiki/File%3ASangpyeong_Tongbo_%28%E5%B8%B8%E5%B9%B3%E9%80%9A%E5%AF%B6%29_%E2%80%93_All_denominations_%28%E4%B8%80%E6%96%87%2C_%E4%BA%8C%E6%96%87%2C_%E4%BA%94%E6%96%87%2C_%E7%99%BE%E6%96%87%29_01.jpg) |
+| `seodangPainting` | `img/seodangPainting.jpg` | 김홍도, 퍼블릭 도메인 | [원본](https://commons.wikimedia.org/wiki/File%3ADanwon_Seodang.jpg) |
+| `dongnipNews` | `img/dongnipNews.jpg` | Trainholic, CC BY-SA 4.0 | [원본](https://commons.wikimedia.org/wiki/File%3ATongnip_Sinmun_No._30.jpg) |
+| `dongnipmun` | `img/dongnipmun.jpg` | Keystone View Company(1923), 퍼블릭 도메인 | [원본](https://commons.wikimedia.org/wiki/File%3AIndependence_Gate%2C_Seoul%2C_1923_photograph_by_Keystone_View.jpg) |
+| `declaration` | `img/declaration.jpg` | 퍼블릭 도메인 | [원본](https://commons.wikimedia.org/wiki/File%3AThe_Proclamation_of_Korean_Independence.jpg) |
+| `provisionalGov` | `img/provisionalGov.jpg` | Fayhoo, CC BY-SA 3.0 | [원본](https://commons.wikimedia.org/wiki/File%3ABirthplace_of_the_Provisional_Government_of_the_Republic_of_Korea.jpg) |
+| `liberation` | `img/liberation.jpg` | 작자 미상(1945), 퍼블릭 도메인 | [원본](https://commons.wikimedia.org/wiki/File%3ASeoul_Station_in_1945.8.15.jpg) |
+| `dmzFence` | `img/dmzFence.jpg` | 대한민국 국군, CC BY-SA 2.0 | [원본](https://commons.wikimedia.org/wiki/File%3A%ED%9C%B4%EC%A0%84%EC%84%A0%EC%9D%98_%EB%B0%A9%EC%B1%85%28%EB%AA%A9%EC%B1%85%29_%287438456674%29.jpg) |
+| `streetcar` | `img/inquiries/seoul-streetcar-loc.jpg` | 미국 의회도서관, Frank and Frances Carpenter Collection · No known restrictions on publication | 자료 탐구와 함께 씀 |
+
 ## 사진 이름표
 | 이름(key) | 파일 이름 | 유물·그림 |
 |---|---|---|
-| `handaxe` | `img/handaxe.jpg` | 주먹도끼 |
+| `handaxe` | `img/handaxe.jpg` | 주먹 도끼 |
 | `combPot` | `img/combPot.jpg` | 빗살무늬 토기 |
 | `grinder` | `img/grinder.jpg` | 갈돌과 갈판 |
 | `bipaDagger` | `img/bipaDagger.jpg` | 비파형 동검 |

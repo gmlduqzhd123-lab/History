@@ -117,10 +117,10 @@ class BrowserUI(unittest.TestCase):
         self.explorer(page)
         page.locator('.station.open').click()
         frame = page.locator('.artifact-frame')
-        self.assertNotIn('주먹도끼', frame.aria_snapshot())
+        self.assertNotIn('주먹 도끼', frame.aria_snapshot())
         expect(frame.get_by_role('img', name='단서를 보고 추리할 유물 그림')).to_be_visible()
         page.locator('button.choice:enabled').filter(has_text='동물을 사냥하고, 고기를 자르고, 땅을 파는 데 썼어요.').click()
-        expect(frame.get_by_role('img', name='주먹도끼', exact=True)).to_be_visible()
+        expect(frame.get_by_role('img', name='주먹 도끼', exact=True)).to_be_visible()
         # A photo that fails after the answer was revealed must keep that name.
         page.evaluate('''async () => {
             const {photos} = await import('./content/photos.js');
@@ -129,10 +129,10 @@ class BrowserUI(unittest.TestCase):
             const box = document.createElement('div');
             box.id = 'late-photo';
             fillPicture(box, 'handaxe', '단서를 보고 추리할 유물 그림');
-            box.dataset.pictureLabel = '주먹도끼';
+            box.dataset.pictureLabel = '주먹 도끼';
             document.body.append(box);
         }''')
-        expect(page.locator('#late-photo svg')).to_have_attribute('aria-label', '주먹도끼')
+        expect(page.locator('#late-photo svg')).to_have_attribute('aria-label', '주먹 도끼')
         expect(page.locator('#late-photo img')).to_have_count(0)
 
     def test_previous_narration_stops_on_card_and_scene_transitions(self):
