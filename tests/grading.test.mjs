@@ -20,7 +20,7 @@ test('every quest and writing blank accepts its example and a supplied word-bank
             checked++;
         }
     }
-    assert.equal(checked, 50);
+    assert.equal(checked, 56);
 });
 
 test('all single-syllable keywords explicitly opt into word matching', () => {

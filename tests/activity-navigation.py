@@ -90,7 +90,7 @@ class ActivityNavigation(unittest.TestCase):
         }''')
         page.get_by_role('button', name=answer, exact=False).click()
         self.enter(page, '다음 카드 ▶')
-        expect(page.locator('.counter')).to_have_text('카드 2 / 4')
+        expect(page.locator('.counter')).to_have_text('카드 2 / 5')
         title = page.locator('#app .card h2').inner_text()
         expect(page.get_by_role('group', name=title, exact=True)).to_be_focused()
         page.keyboard.press('Tab')

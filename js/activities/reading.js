@@ -3,8 +3,28 @@ import { h, rich, scrollTop } from '../dom.js';
 import { art } from '../art.js';
 import { speakButton, stopSpeaking } from '../tts.js';
 import { retryChoice, nextButton, artBlock, focusActivity } from './common.js';
+import { EASY } from '../../content/easy.js';
 
 const MIN_READ_MS = 2500; // 읽지 않고 바로 넘기지 않도록 잠깐 기다림
+let easyOn = false; // 🌱 쉬운 말로 보기를 켜 두면 다음 카드에서도 계속 보여요
+
+// 글이 어려운 친구를 위한 짧은 요약. 켜고 끌 수 있고, 본문은 그대로 남아요.
+export function easyToggle(title) {
+    const lines = EASY[title];
+    if (!lines) return null;
+    const box = h('div', { class: 'easy-box', id: `easy-${Math.random().toString(36).slice(2, 8)}` },
+        h('div', { class: 'easy-label' }, '🌱 쉬운 말로 먼저 읽어요'),
+        h('ul', {}, ...lines.map(line => h('li', {}, line))));
+    const btn = h('button', { class: 'btn btn-small easy-btn', type: 'button', 'aria-controls': box.id }, '');
+    const sync = () => {
+        box.hidden = !easyOn;
+        btn.setAttribute('aria-expanded', String(easyOn));
+        btn.textContent = easyOn ? '🌱 쉬운 말 접기' : '🌱 쉬운 말로 보기';
+    };
+    btn.addEventListener('click', () => { easyOn = !easyOn; sync(); });
+    sync();
+    return h('div', { class: 'easy-wrap' }, btn, box);
+}
 
 export function renderReading(root, stage, ctx) {
     // 중간에 나갔다 오면 읽던 카드부터(ctx.resumeAt)
@@ -55,6 +75,7 @@ export function renderReading(root, stage, ctx) {
                 stage.cards.length >= 6 && index === Math.floor(stage.cards.length / 2) ? h('p', { class: 'rest-note' }, '☕ 절반 왔어요! 여기서 쉬어도 괜찮아요. 다음에 이 자리부터 이어서 할 수 있어요.') : null,
                 artBlock(card.art, art),
                 h('h2', { class: 'center', style: 'margin-bottom:12px' }, card.title),
+                easyToggle(card.title),
                 h('div', { class: 'story-text' }, ...card.text.map(p => h('p', {}, rich(p)))),
                 readBtn,
                 checkSlot,

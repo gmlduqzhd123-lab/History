@@ -281,6 +281,7 @@ p { margin: 0 0 12px; }
 .station .emoji { font-size: 38px; flex-shrink: 0; width: 48px; text-align: center; }
 .station .name { font-family: var(--font-title); font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
 .station .desc { font-size: 15px; color: var(--muted); margin-top: 2px; }
+.station .station-time { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .station .state { margin-left: auto; font-size: 15px; font-weight: 600; white-space: nowrap; }
 .station .bar { height: 9px; border-radius: 99px; background: #f3e8d6; margin-top: 8px; overflow: hidden; }
 .station .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #f97316, var(--accent)); border-radius: 99px; }
@@ -686,6 +687,31 @@ body { background-image: none; }
 .note-station:focus { outline: none; }
 .note-later p { margin: 0; line-height: 1.9; }
 
+/* 선생님용 단원 평가지·반 진도표 (2026-12) */
+.ws-select { min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 16px; max-width: 100%; }
+.ws-check { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 16px; }
+.ws-check input { width: 20px; height: 20px; }
+.worksheet { margin-top: 18px; padding: 28px; background: #fff; border: 1px solid var(--line); border-radius: 14px; color: #111; }
+.ws-head h2 { font-size: 21px; margin-bottom: 6px; }
+.ws-name { margin: 0 0 16px; font-size: 16px; }
+.ws-list { padding-left: 1.6em; margin: 0; }
+.ws-list > li { margin: 0 0 14px; break-inside: avoid; }
+.ws-q { margin: 0 0 4px; font-weight: 600; }
+.ws-options { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; font-size: 16px; }
+.ws-ox { margin: 0; font-size: 16px; }
+.ws-key { margin-top: 24px; padding-top: 16px; border-top: 2px dashed var(--line); font-size: 15px; }
+.ws-key h3 { font-size: 18px; margin-bottom: 8px; }
+.ws-key li { margin-bottom: 6px; }
+.roster-wrap { overflow-x: auto; }
+.roster { width: 100%; border-collapse: collapse; font-size: 15px; }
+.roster th, .roster td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.roster th { font-weight: 700; background: var(--accent-soft); }
+@media print {
+    .ws-controls, .no-print { display: none !important; }
+    .worksheet { border: 0; padding: 0; margin: 0; }
+    .ws-key { break-before: page; border-top: 0; }
+}
+
 /* 혼자서도 막히지 않게 (2026-12) */
 .feedback { display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 10px; }
 .feedback .fb-text { flex: 1; min-width: 0; }
@@ -693,6 +719,14 @@ body { background-image: none; }
 .disabled-reason { margin: 8px 0 0; text-align: center; font-size: 16px; font-weight: 600; color: var(--accent-dark); }
 .disabled-reason:empty { display: none; }
 .rest-note { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: var(--good-soft); color: #14532d; font-size: 16px; font-weight: 600; text-align: center; }
+.easy-wrap { margin: 0 0 12px; text-align: center; }
+.easy-box { margin-top: 10px; padding: 12px 16px; border-radius: 14px; background: var(--good-soft); color: #14532d; text-align: left; }
+.easy-box[hidden] { display: none; }
+.easy-label { font-weight: 700; margin-bottom: 4px; }
+.easy-box ul { margin: 0; padding-left: 20px; }
+.easy-box li { margin: 4px 0; font-size: 18px; line-height: 1.6; }
+.challenge-card h3 { margin-bottom: 4px; }
+.challenge-result { font-weight: 700; margin: 4px 0 12px; }
 .practice-tag { margin: -4px 0 10px; font-size: 15px; font-weight: 600; color: var(--accent-dark); }
 .practice-pass { margin-top: 18px; text-align: left; }
 .blank { min-height: 44px; }

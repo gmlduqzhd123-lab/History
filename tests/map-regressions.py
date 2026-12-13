@@ -102,8 +102,9 @@ class MapPinRegressions(unittest.TestCase):
 
     def test_correct_dot_centers_keep_full_quiz_score(self):
         orders = (
-            (0.35, ('hansando', 'yeoncheon', 'gimhae', 'hapcheon', 'seoul')),
-            (0.4, ('wando', 'yeoncheon', 'busan', 'seoul', 'cheongju')),
+            # Math.random을 고정했을 때 나오는 문제 순서(장소를 더하면 함께 바꿔요)
+            (0.25, ('wando', 'jinju', 'yeoncheon', 'suwon', 'busan')),
+            (0.3, ('gyeongju', 'busan', 'yeoncheon', 'hapcheon', 'hansando')),
         )
         for viewport in VIEWPORTS:
             for random_value, answers in orders:
