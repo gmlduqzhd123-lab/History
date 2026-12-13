@@ -1,5 +1,6 @@
 """One real service-worker smoke: new inquiry assets, writing and saved notes offline."""
 import os
+import re
 import shutil
 import unittest
 
@@ -24,8 +25,14 @@ class InquiryOffline(unittest.TestCase):
                 errors = []
                 local_failures = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
+                # 유물 사진(img/*.jpg)은 설치 때 받지 않고 처음 볼 때·한가할 때 받아요.
+                # 오프라인에서 아직 못 받은 사진은 그림으로 바뀌므로 실패로 세지 않아요.
+                optional_photo = re.compile(r'/img/[A-Za-z]+\.jpg$')
+                # 화면을 옮기거나 새로 고칠 때 아직 받던 요청이 취소되는 것(net::ERR_ABORTED)은
+                # 오프라인 저장본이 없는 것과 다르므로 세지 않아요.
                 page.on('requestfailed', lambda request: local_failures.append(request.url)
-                        if request.url.startswith(BASE) else None)
+                        if request.url.startswith(BASE) and not optional_photo.search(request.url)
+                        and request.failure != 'net::ERR_ABORTED' else None)
                 page.goto(BASE, wait_until='domcontentloaded')
                 activity = page.evaluate('''async () => {
                     const { inquiries } = await import('./content/inquiries.js');

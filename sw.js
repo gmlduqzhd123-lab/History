@@ -1,6 +1,6 @@
 // 한 버전의 앱 파일을 모두 저장한 뒤에만 사용함.
 // 업데이트는 이전 버전을 쓰는 탭이 모두 닫힐 때 적용하여 실행 중인 파일이 섞이지 않게 함.
-const CACHE = 'history-quest-v62';
+const CACHE = 'history-quest-v63';
 const RUNTIME_CACHE = `${CACHE}-runtime`;
 const FILES = [
     './',
@@ -29,6 +29,12 @@ const FILES = [
     'content/easy.js',
     'content/challenge.js',
     'content/textbook.js',
+    'content/glossary.js',
+    'content/stories.js',
+    'content/mindmaps.js',
+    'js/glossary.js',
+    'js/story.js',
+    'js/extras/mindmap.js',
     'js/dom.js',
     'js/storage.js',
     'js/tts.js',
@@ -56,29 +62,6 @@ const FILES = [
     'content/writings.js',
     'js/extras/inquiry.js',
     'content/inquiries.js',
-    'img/angbuilgu.jpg',
-    'img/bipaDagger.jpg',
-    'img/celadonVase.jpg',
-    'img/cheugugi.jpg',
-    'img/combPot.jpg',
-    'img/declaration.jpg',
-    'img/divineBell.jpg',
-    'img/dmzFence.jpg',
-    'img/dolmen.jpg',
-    'img/dongnipNews.jpg',
-    'img/dongnipmun.jpg',
-    'img/goldCrown.jpg',
-    'img/handaxe.jpg',
-    'img/hunminBook.jpg',
-    'img/incenseBurner.jpg',
-    'img/jikjiBook.jpg',
-    'img/liberation.jpg',
-    'img/provisionalGov.jpg',
-    'img/samgang.jpg',
-    'img/sangpyeong.jpg',
-    'img/seodangPainting.jpg',
-    'img/seokgatap.jpg',
-    'img/seokguram.jpg',
     'img/inquiries/seoul-streetcar-loc.jpg',
     'img/inquiries/tenant-farmers.svg',
     'content/q1-stone-age.js',
@@ -110,7 +93,7 @@ const APP_FILES = new Set(FILES.map(file => new URL(file, self.location.href).hr
 // 사용법 영상과 배경음악은 필요할 때만 받아 저장한다. 큰 파일이 학습 앱의 설치를 막지 않게 한다.
 // 브라우저가 보내는 부분 요청을 그대로 저장하면 Cache API가 206 응답을 거부하므로,
 // 완전한 파일로 받아 저장하고 재생·탐색에 필요한 범위를 만들어 돌려준다.
-const OPTIONAL_MEDIA = new Set(['media/history-quest-guide.mp4', 'media/history-quest-bgm.mp3']
+const OPTIONAL_MEDIA = new Set(['media/history-quest-guide.webm', 'media/history-quest-guide.mp4', 'media/history-quest-bgm.mp3']
     .map(file => new URL(file, self.location.href).href));
 const downloads = new Map();
 

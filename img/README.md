@@ -20,8 +20,8 @@
 - ❌ 블로그·쇼핑몰·교과서 사진처럼 출처가 불분명하거나 이용 허락이 없는 사진은 넣지 마세요.
 
 ## 지금 들어 있는 사진 (2026-12)
-아래 23장은 위키미디어 공용에서 이용 조건(퍼블릭 도메인, CC0, CC BY, CC BY-SA, 공공누리 제1유형)을 하나씩 확인하고 넣었어요. 원본 쪽에서 촬영자와 라이선스 전문을 볼 수 있어요. CC BY-SA 사진을 고쳐 쓰면 같은 라이선스로 나눠야 해요.
-나머지 유물(갈돌과 갈판, 반달 돌칼, 무용총 수렵도, 덩이쇠, 발해 수막새, 팔만대장경판, 거북선, 거중기, 척화비, 태극기, 우리말 사전 원고, 5·10 총선거 투표함, 천막 학교 등)은 자유 이용 사진을 찾지 못해 그림 그대로예요.
+아래 30장은 위키미디어 공용에서 이용 조건(퍼블릭 도메인, CC0, CC BY, CC BY-SA, 공공누리 제1유형)을 하나씩 확인하고 넣었어요. 원본 쪽에서 촬영자와 라이선스 전문을 볼 수 있어요. CC BY-SA 사진을 고쳐 쓰면 같은 라이선스로 나눠야 해요.
+나머지 유물(갈돌과 갈판, 덩이쇠, 태극기, 우리말 사전 원고, 5·10 총선거 투표함, 천막 학교)은 자유 이용 사진을 찾지 못해 그림 그대로예요.
 
 | 이름(key) | 파일 | 출처·라이선스 | 원본 |
 |---|---|---|---|
@@ -48,6 +48,13 @@
 | `provisionalGov` | `img/provisionalGov.jpg` | Fayhoo, CC BY-SA 3.0 | [원본](https://commons.wikimedia.org/wiki/File%3ABirthplace_of_the_Provisional_Government_of_the_Republic_of_Korea.jpg) |
 | `liberation` | `img/liberation.jpg` | 작자 미상(1945), 퍼블릭 도메인 | [원본](https://commons.wikimedia.org/wiki/File%3ASeoul_Station_in_1945.8.15.jpg) |
 | `dmzFence` | `img/dmzFence.jpg` | 대한민국 국군, CC BY-SA 2.0 | [원본](https://commons.wikimedia.org/wiki/File%3A%ED%9C%B4%EC%A0%84%EC%84%A0%EC%9D%98_%EB%B0%A9%EC%B1%85%28%EB%AA%A9%EC%B1%85%29_%287438456674%29.jpg) |
+| `halfMoonKnife` | `img/halfMoonKnife.jpg` | 사용자:고려, CC BY 4.0 · 박물관 전시 복제품 | [원본](https://commons.wikimedia.org/wiki/File%3ASemilunar_Stone_Knife.jpg) |
+| `huntingMural` | `img/huntingMural.jpg` | 국립문화유산연구원 자료, 공공누리 제1유형 | [원본](https://commons.wikimedia.org/wiki/File%3AMuyongchong_Suryeopdo.jpg) |
+| `balhaeTile` | `img/balhaeTile.jpg` | Gary Todd, CC0 | [원본](https://commons.wikimedia.org/wiki/File%3APottery_Roof_Tile_End%2C_Balhae_Kingdom_%2817879685862%29.jpg) |
+| `tripitakaBlock` | `img/tripitakaBlock.jpg` | Steve46814, CC BY-SA 3.0 · 해인사 인쇄 체험용 복제 경판 | [원본](https://commons.wikimedia.org/wiki/File%3AKorea-Haeinsa_Tripitaka_Koreana_woodblock_2770-06a.jpg) |
+| `turtleShip` | `img/turtleShip.jpg` | Moody75, CC BY-SA 2.0 · 복원 모형 | [원본](https://commons.wikimedia.org/wiki/File%3AGeobukseon_reconstructed.jpg) |
+| `geojunggi` | `img/geojunggi.jpg` | 잉여빵, CC BY-SA 3.0 · 복원 모형 | [원본](https://commons.wikimedia.org/wiki/File%3A%EC%88%98%EC%9B%90_%ED%99%94%EC%84%B1_%EA%B1%B0%EC%A4%91%EA%B8%B0.jpg) |
+| `cheokhwabi` | `img/cheokhwabi.jpg` | Eggmoon, CC BY-SA 3.0 | [원본](https://commons.wikimedia.org/wiki/File%3A%EC%B2%99%ED%99%94%EB%B9%84%28%EA%B2%BD%EC%A3%BC%EB%B0%95%EB%AC%BC%EA%B4%80%29.jpg) |
 | `streetcar` | `img/inquiries/seoul-streetcar-loc.jpg` | 미국 의회도서관, Frank and Frances Carpenter Collection · No known restrictions on publication | 자료 탐구와 함께 씀 |
 
 ## 사진 이름표

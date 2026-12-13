@@ -26,6 +26,9 @@ import { prepareOffline, remountOfflineStatus } from './offline.js';
 import { initBgm, bgmButton } from './bgm.js';
 import { renderWorksheet, renderRoster } from './teacher.js';
 import { challengeCard } from './challenge.js';
+import { storyCard } from './story.js';
+import { renderMindmap, mindmapFor } from './extras/mindmap.js';
+import { LESSONS, TEXTBOOK } from '../content/textbook.js';
 
 const renderers = {
     detective: renderDetective,
@@ -103,8 +106,11 @@ async function persist(requireStorage = false, failureMessage = '') {
 }
 
 // 저장이 끝나기 전에 같은 버튼·Enter를 여러 번 눌러 활동이나 탐험가가 바뀌지 않게 함
+// 누르기(Enter·Space)만 막고, Tab·화살표처럼 초점을 옮기는 키는 그대로 둬요(키보드 사용자가 길을 잃지 않게).
+const ACTIVATE_KEYS = new Set(['Enter', ' ', 'Spacebar']);
 for (const type of ['click', 'keydown']) document.addEventListener(type, event => {
     if (!saving) return;
+    if (type === 'keydown' && !ACTIVATE_KEYS.has(event.key)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
 }, true);
@@ -202,7 +208,7 @@ function render({ focusHeading = false, focusId = null } = {}) {
     if (!profile()) ui = ['welcome', 'register', 'code', 'worksheet', 'roster'].includes(ui.screen) ? ui : { screen: 'welcome' };
     app.classList.toggle('landing-page', ui.screen === 'welcome');
     document.body.classList.toggle('landing-home', ui.screen === 'welcome');
-    ({ welcome: renderWelcome, register: renderRegister, code: renderCodeEntry, map: renderMap, quest: renderQuest, notes: renderNotes, timeline: renderTimelineScreen, review: () => renderReview(env, stations), people: () => renderPeople(env, stations), person: () => renderPerson(env, stations, ui.id), places: () => renderPlaces(env, stations, ui), writing: renderWritingScreen, inquiry: renderInquiryScreen, worksheet: () => renderWorksheet({ ...env, ui: () => ui }), roster: () => renderRoster({ ...env, profiles: () => data.profiles }) }[ui.screen] || renderWelcome)();
+    ({ welcome: renderWelcome, register: renderRegister, code: renderCodeEntry, map: renderMap, quest: renderQuest, notes: renderNotes, timeline: renderTimelineScreen, review: () => renderReview(env, stations), people: () => renderPeople(env, stations), person: () => renderPerson(env, stations, ui.id), places: () => renderPlaces(env, stations, ui), writing: renderWritingScreen, inquiry: renderInquiryScreen, lessons: renderLessons, mindmap: renderMindmapScreen, worksheet: () => renderWorksheet({ ...env, ui: () => ui }), roster: () => renderRoster({ ...env, profiles: () => data.profiles }) }[ui.screen] || renderWelcome)();
     remountOfflineStatus();
     if (document.querySelector('[role="dialog"]')) return;
     const heading = () => app.querySelector('.stage-head h2') || app.querySelector('h1, h2, h3') || app;
@@ -359,7 +365,7 @@ function helpPanel() {
             // 선생님용 인쇄 자료
             h('div', { class: 'row', style: 'margin:0 0 12px' },
                 h('button', { class: 'btn btn-small', type: 'button', onclick: () => go({ screen: 'worksheet' }) }, '🖨️ 단원 평가지 만들기'),
-                h('button', { class: 'btn btn-small', type: 'button', onclick: () => go({ screen: 'roster' }) }, '📋 이 기기의 반 진도표')),
+                h('button', { class: 'btn btn-small', type: 'button', onclick: () => go({ screen: 'roster' }) }, '📋 반 진도표 · 헷갈린 개념')),
             list(['앱 주소를 QR 코드로 보여 주기만 하면 돼요. 회원 가입·로그인이 없고, 진행·채점·피드백은 앱이 해요.',
                 '정거장 하나는 **25~35분**쯤 걸려요(10개 정거장, 지도에 정거장마다 예상 시간이 보여요). 한 시간에 다 못 해도 다음 시간에 **하던 곳부터 이어서** 할 수 있어요. 빨리 끝낸 학생은 **🎒 더 탐험하기**와 단원 마무리 활동을 하면 돼요.',
                 '기록은 **그 기기에만** 저장되고 어디로도 보내지 않아요. 학생의 **📒 나의 역사 노트** 맨 위에 진도 요약이 있어 확인하거나 인쇄·PDF로 받을 수 있어요.',
@@ -606,13 +612,29 @@ function showRename() {
     nameEl.focus();
 }
 
+// 이어하기 코드에 담기는 것과 담기지 않는 것. 이 기기에만 남는 글이 있으면 눈에 띄게 알려 줌.
+function codeScope(p, toNotes) {
+    const ex = extrasOf(p);
+    const localOnly = [
+        Object.values(p.quests).some(q => q?.notes?.length) && '한 줄 정리',
+        Object.keys(ex.writings).length && '역사 신문·편지',
+        Object.keys(ex.inquiries).length && '자료 탐구·역사 일기',
+        Object.values(p.quests).some(q => q?.challenge) && '도전 문제 기록',
+        Object.keys(ex.people).length && '인물 카드',
+    ].filter(Boolean);
+    return h('div', { class: 'code-scope' },
+        h('p', { class: 'small' }, h('b', {}, '✅ 코드에 담겨요: '), '번호, 캐릭터, 정거장 진도(도장)'),
+        h('p', { class: 'small' }, h('b', {}, '⚠️ 이 기기에만 남아요: '), '이름', localOnly.length ? `, ${localOnly.join(', ')}` : '', ' — 기기를 바꾸면 옮겨지지 않아요.'),
+        localOnly.length ? h('button', { class: 'btn btn-small', type: 'button', onclick: toNotes }, '📒 나의 노트를 PDF로 저장하러 가기') : null);
+}
+
 function showCode() {
     const code = encodeProgress(profile(), questOrder, avatars);
     const close = modal(
         h('h2', {}, '💾 이어하기 코드'),
         h('p', { class: 'muted small', style: 'margin-top:6px' }, '다른 기기나 다음 시간에 이 코드를 입력하면 지금까지의 진도를 이어서 할 수 있어요. 공책에 적어 두세요!'),
         h('div', { class: 'code-box' }, code),
-        h('p', { class: 'small muted', style: 'margin-top:10px' }, '※ 이름과 쓴 글·자료 탐구 기록은 코드에 담기지 않고 이 기기에만 남아요.'),
+        codeScope(profile(), () => { close(); go({ screen: 'notes' }); toast('🖨️ 맨 위의 "인쇄하기 / PDF로 저장"을 누르면 쓴 글까지 파일로 남길 수 있어요.'); }),
         h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: () => close() }, '다 적었어요'),
     );
 }
@@ -628,6 +650,40 @@ function showGuide() {
             h('div', {}, '🔊 글이 길면 ', h('b', {}, '읽어 주기'), '를 눌러요.'),
             h('div', {}, '💾 수업이 끝나면 ', h('b', {}, '이어하기 코드'), '를 적어 둬요.')),
         h('button', { class: 'btn btn-primary btn-block', type: 'button', style: 'margin-top:14px', onclick: () => close() }, '알겠어요!'),
+    );
+}
+
+// ---------- 교과서 차시로 찾기 ----------
+// 수업 시간에 "오늘 배운 곳"을 바로 찾아가요. 마친 곳은 그 이야기 카드부터 복습하고, 아직이면 정거장을 시작해요.
+function openLesson(lesson) {
+    const index = stations.findIndex(s => s.id === lesson.station);
+    const station = stations[index];
+    const state = stationState(station, index);
+    const rec = profile().quests[station.id];
+    const readingIndex = station.quest.stages.findIndex(s => s.type === 'reading');
+    if (state === 'done' || (rec?.stage ?? 0) > readingIndex) return go({ screen: 'quest', questId: station.id, replay: true, stageIndex: readingIndex, cardAt: lesson.card });
+    if (state === 'open') return go({ screen: 'quest', questId: station.id, replay: false });
+    return toast(`🔒 「${station.name}」은 앞 정거장에서 도장을 받으면 열려요.`);
+}
+
+function renderLessons() {
+    mount(
+        topbar('📚 교과서 차시로 찾기', () => go({ screen: 'map' }), '🗺️ 지도', { narrow: true }),
+        h('div', { class: 'card card-accent' },
+            h('p', {}, rich(`**${TEXTBOOK.name}** 교과서의 차시예요. 오늘 배운 차시를 누르면 앱에서 같은 내용을 찾아가요.`)),
+            h('p', { class: 'small muted', style: 'margin-top:4px' }, '마친 정거장은 그 이야기 카드부터 복습하고(기록은 그대로), 아직 하지 않은 정거장은 처음부터 시작해요.')),
+        ...units.map((unit, u) => h('section', { class: 'card lesson-unit' },
+            h('h2', { style: 'margin-bottom:8px' }, `📚 ${unit.title}`),
+            h('div', { class: 'stack' }, ...LESSONS.filter(l => l.unit === u).map(lesson => {
+                const index = stations.findIndex(s => s.id === lesson.station);
+                const state = stationState(stations[index], index);
+                return h('button', {
+                    class: `btn btn-block lesson-btn${state === 'locked' ? ' locked' : ''}`, type: 'button',
+                    'aria-disabled': state === 'locked' ? 'true' : null,
+                    onclick: () => openLesson(lesson),
+                }, h('span', { class: 'lesson-n' }, lesson.n), h('span', { class: 'lesson-title' }, lesson.title),
+                    h('span', { class: 'small muted lesson-meta' }, `${lesson.pages} · ${state === 'done' ? '✔ 복습' : state === 'locked' ? '🔒' : '▶'} ${stations[index].name}`));
+            })))),
     );
 }
 
@@ -650,7 +706,8 @@ function renderMap() {
             }, `${nextRec?.stage ? '▶ 이어서 하기' : '▶ 출발하기'} · ${next.name}`) : null,
             h('div', { class: 'row map-hello-links' },
                 h('button', { class: 'btn btn-small', type: 'button', onclick: () => go({ screen: 'notes' }) }, '📒 나의 역사 노트'),
-                h('button', { class: 'btn btn-small', type: 'button', onclick: showCode }, '💾 이어하기 코드'))),
+                h('button', { class: 'btn btn-small', type: 'button', onclick: showCode }, '💾 이어하기 코드'),
+                h('button', { class: 'btn btn-small', type: 'button', onclick: () => go({ screen: 'lessons' }) }, '📚 교과서 차시로 찾기'))),
         reviewCard(),
         ...units.map((unit, u) => {
             const unitStations = unit.stations.map(station => stationButton(station));
@@ -680,6 +737,8 @@ function unitExtras(u) {
             () => go({ screen: 'timeline', key: tl.key }), '이 단원의 정거장을 모두 마치면 열려요.'),
         wr ? extraButton('📰', '역사 신문 · 편지', unitDone(u), !!extrasOf(profile()).writings[wr.key],
             () => go({ screen: 'writing', key: wr.key }), '이 단원의 정거장을 모두 마치면 열려요.') : null,
+        mindmapFor(u) ? extraButton('🕸️', '생각 그물', unitDone(u), !!extrasOf(profile()).mindmaps[u],
+            () => go({ screen: 'mindmap', unit: u }), '이 단원의 정거장을 모두 마치면 열려요.') : null,
         investigations.length ? extraButton('🔎', '자료 탐구 · 역사 일기', true,
             investigations.every(activity => !!extrasOf(profile()).inquiries[activity.id]),
             () => go({ screen: 'inquiry', unit: u }), '관련 정거장을 마친 뒤 자료를 읽고 내 생각을 기록해요.') : null,
@@ -690,6 +749,11 @@ function unitExtras(u) {
 function renderInquiryScreen() {
     if (!Number.isInteger(ui.unit) || !inquiries.some(activity => activity.unit === ui.unit)) return go({ screen: 'map' });
     renderInquiry({ ...env, persist: () => persist(true) }, ui.unit, ui.id);
+}
+
+function renderMindmapScreen() {
+    if (!Number.isInteger(ui.unit) || !mindmapFor(ui.unit) || !unitDone(ui.unit)) return go({ screen: 'map' });
+    renderMindmap(env, ui.unit);
 }
 
 function renderWritingScreen() {
@@ -799,7 +863,9 @@ function renderQuest() {
     const stage = quest.stages[stageIndex];
     const content = h('div');
     // 단계 중간(카드·유물·장면)에서 나갔다 오면 그 자리부터 이어서
-    const resumeAt = !ui.replay && rec.pos?.stage === stageIndex && Number.isInteger(rec.pos.i) ? rec.pos.i : 0;
+    // 교과서 차시 바로가기(복습)는 ui.cardAt 의 이야기 카드부터 보여 줌
+    const resumeAt = ui.replay && Number.isInteger(ui.cardAt) && stage.type === 'reading' ? ui.cardAt
+        : !ui.replay && rec.pos?.stage === stageIndex && Number.isInteger(rec.pos.i) ? rec.pos.i : 0;
     mount(
         h('div', { class: 'stage-head' },
             h('span', { class: 'emoji', 'aria-hidden': 'true' }, stage.emoji),
@@ -867,6 +933,7 @@ function renderQuestComplete(quest, rec) {
             h('h3', {}, '📝 나의 한 줄 정리'),
             ...rec.notes.map(n => h('div', { class: 'note-line' }, n))) : null,
         h('div', { class: 'card' }, h('h3', { style: 'margin-bottom:10px' }, tone('dexTitle')), dexGrid(found, true)),
+        storyCard(quest.id),
         challengeCard(quest.id, rec, () => (profile()?.quests[quest.id] === rec ? persist() : false)),
         h('div', { class: 'stack', style: 'margin-top:16px' },
             next && stationState(next, stations.indexOf(next)) === 'open'

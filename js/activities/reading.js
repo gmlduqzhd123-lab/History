@@ -4,6 +4,7 @@ import { art } from '../art.js';
 import { speakButton, stopSpeaking } from '../tts.js';
 import { retryChoice, nextButton, artBlock, focusActivity } from './common.js';
 import { EASY } from '../../content/easy.js';
+import { glossaryBox } from '../glossary.js';
 
 const MIN_READ_MS = 2500; // 읽지 않고 바로 넘기지 않도록 잠깐 기다림
 let easyOn = false; // 🌱 쉬운 말로 보기를 켜 두면 다음 카드에서도 계속 보여요
@@ -13,7 +14,7 @@ export function easyToggle(title) {
     const lines = EASY[title];
     if (!lines) return null;
     const box = h('div', { class: 'easy-box', id: `easy-${Math.random().toString(36).slice(2, 8)}` },
-        h('div', { class: 'easy-label' }, '🌱 쉬운 말로 먼저 읽어요'),
+        h('div', { class: 'row easy-label' }, h('span', { style: 'flex:1' }, '🌱 쉬운 말로 먼저 읽어요'), speakButton(lines.join(' '), '쉬운 말 읽어 주기')),
         h('ul', {}, ...lines.map(line => h('li', {}, line))));
     const btn = h('button', { class: 'btn btn-small easy-btn', type: 'button', 'aria-controls': box.id }, '');
     const sync = () => {
@@ -77,6 +78,7 @@ export function renderReading(root, stage, ctx) {
                 h('h2', { class: 'center', style: 'margin-bottom:12px' }, card.title),
                 easyToggle(card.title),
                 h('div', { class: 'story-text' }, ...card.text.map(p => h('p', {}, rich(p)))),
+                glossaryBox(card.title, card.text),
                 readBtn,
                 checkSlot,
             ),
