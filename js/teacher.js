@@ -1,6 +1,7 @@
 // 선생님용 자료: 문제은행으로 만드는 인쇄용 단원 평가지와 이 기기의 반 진도표
 import { h, shuffle, plain } from './dom.js';
 import { units, stations } from '../content/quests.js';
+import { TEXTBOOK, pagesFor } from '../content/textbook.js';
 
 const CIRCLED = ['①', '②', '③', '④', '⑤'];
 const masteryQuestions = station => station.quest.stages.find(s => s.type === 'mastery')
@@ -39,7 +40,7 @@ export function renderWorksheet(env) {
 
     const scopeSelect = h('select', { class: 'ws-select', 'aria-label': '범위', onchange: e => set({ scope: e.target.value }) },
         ...units.map((u, i) => h('option', { value: `u${i}`, selected: scope === `u${i}` }, `단원 ${i + 1} · ${u.title}`)),
-        ...stations.map(s => h('option', { value: s.id, selected: scope === s.id }, `정거장 · ${s.name}`)));
+        ...stations.map(s => h('option', { value: s.id, selected: scope === s.id }, `정거장 · ${s.name}${TEXTBOOK.pages[s.id] ? ` (${TEXTBOOK.pages[s.id]})` : ''}`)));
     const countSelect = h('select', { class: 'ws-select', 'aria-label': '문항 수', onchange: e => set({ count: Number(e.target.value) }) },
         ...[10, 15, 20].map(n => h('option', { value: String(n), selected: count === n }, `${n}문항`)));
     const keyBox = h('input', { type: 'checkbox', checked: withKey, onchange: e => set({ answers: e.target.checked }) });
@@ -56,6 +57,7 @@ export function renderWorksheet(env) {
         h('article', { class: 'worksheet', 'aria-label': '단원 평가지 미리 보기' },
             h('header', { class: 'ws-head' },
                 h('h2', {}, `역사 탐험 퀘스트 단원 평가 — ${title}`),
+                pagesFor(stationList.map(st => st.id)) ? h('p', { class: 'ws-pages small' }, `교과서: ${TEXTBOOK.name} ${pagesFor(stationList.map(st => st.id))}`) : null,
                 h('p', { class: 'ws-name' }, '5학년 ____반 ____번  이름: ______________')),
             h('ol', { class: 'ws-list' }, ...items.map(({ q, options }) => h('li', {},
                 h('p', { class: 'ws-q' }, plain(q.q)),

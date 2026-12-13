@@ -4,7 +4,7 @@
 // ⚠️ 저작권: 국립중앙박물관 e뮤지엄의 "공공누리 제1유형" 사진이나 위키미디어 공용의 퍼블릭 도메인·CC 사진처럼
 //    수업·배포에 쓸 수 있는 사진만 넣고, credit 에 출처를 꼭 적어 주세요. (img/README.md 참고)
 export const photos = {
-    // handaxe: { src: 'img/handaxe.jpg', credit: '' },   // 주먹도끼
+    // handaxe: { src: 'img/handaxe.jpg', credit: '' },   // 주먹 도끼
     // combPot: { src: 'img/combPot.jpg', credit: '' },   // 빗살무늬 토기
     // grinder: { src: 'img/grinder.jpg', credit: '' },   // 갈돌과 갈판
     // bipaDagger: { src: 'img/bipaDagger.jpg', credit: '' },   // 비파형 동검

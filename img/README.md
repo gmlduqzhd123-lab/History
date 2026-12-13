@@ -22,7 +22,7 @@
 ## 사진 이름표
 | 이름(key) | 파일 이름 | 유물·그림 |
 |---|---|---|
-| `handaxe` | `img/handaxe.jpg` | 주먹도끼 |
+| `handaxe` | `img/handaxe.jpg` | 주먹 도끼 |
 | `combPot` | `img/combPot.jpg` | 빗살무늬 토기 |
 | `grinder` | `img/grinder.jpg` | 갈돌과 갈판 |
 | `bipaDagger` | `img/bipaDagger.jpg` | 비파형 동검 |
