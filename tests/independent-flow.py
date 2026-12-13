@@ -138,14 +138,14 @@ class IndependentFlow(unittest.TestCase):
         page.get_by_role('button', name='✔ 다 읽었어요', exact=True).click(timeout=8000)
         page.locator('button.choice:enabled').filter(has_text=answer).click()
         page.get_by_role('button', name='다음 카드 ▶', exact=True).click()
-        expect(page.locator('.counter')).to_have_text('카드 2 / 4')
+        expect(page.locator('.counter')).to_have_text('카드 2 / 5')
         page.get_by_role('button', name='홈으로', exact=True).click()
         page.reload(wait_until='domcontentloaded')
         expect(page.locator('.station')).to_have_count(10)
         if page.get_by_role('dialog').count():
             page.keyboard.press('Escape')
         page.locator('.station.open').click()
-        expect(page.locator('.counter')).to_have_text('카드 2 / 4')
+        expect(page.locator('.counter')).to_have_text('카드 2 / 5')
         expect(page.locator('.resume-note')).to_be_visible()
         self.assertEqual(self.record(page)['pos'], {'stage': 1, 'i': 1})
 

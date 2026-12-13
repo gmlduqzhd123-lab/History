@@ -24,6 +24,8 @@ import { renderLanding, landingHeader, STOPS } from './landing.js';
 import { art } from './art.js';
 import { prepareOffline, remountOfflineStatus } from './offline.js';
 import { initBgm, bgmButton } from './bgm.js';
+import { renderWorksheet, renderRoster } from './teacher.js';
+import { challengeCard } from './challenge.js';
 
 const renderers = {
     detective: renderDetective,
@@ -197,10 +199,10 @@ function render({ focusHeading = false, focusId = null } = {}) {
     screenCleanup = null;
     clear(app);
     setCalm(false);
-    if (!profile()) ui = ['welcome', 'register', 'code'].includes(ui.screen) ? ui : { screen: 'welcome' };
+    if (!profile()) ui = ['welcome', 'register', 'code', 'worksheet', 'roster'].includes(ui.screen) ? ui : { screen: 'welcome' };
     app.classList.toggle('landing-page', ui.screen === 'welcome');
     document.body.classList.toggle('landing-home', ui.screen === 'welcome');
-    ({ welcome: renderWelcome, register: renderRegister, code: renderCodeEntry, map: renderMap, quest: renderQuest, notes: renderNotes, timeline: renderTimelineScreen, review: () => renderReview(env, stations), people: () => renderPeople(env, stations), person: () => renderPerson(env, stations, ui.id), places: () => renderPlaces(env, stations, ui), writing: renderWritingScreen, inquiry: renderInquiryScreen }[ui.screen] || renderWelcome)();
+    ({ welcome: renderWelcome, register: renderRegister, code: renderCodeEntry, map: renderMap, quest: renderQuest, notes: renderNotes, timeline: renderTimelineScreen, review: () => renderReview(env, stations), people: () => renderPeople(env, stations), person: () => renderPerson(env, stations, ui.id), places: () => renderPlaces(env, stations, ui), writing: renderWritingScreen, inquiry: renderInquiryScreen, worksheet: () => renderWorksheet({ ...env, ui: () => ui }), roster: () => renderRoster({ ...env, profiles: () => data.profiles }) }[ui.screen] || renderWelcome)();
     remountOfflineStatus();
     if (document.querySelector('[role="dialog"]')) return;
     const heading = () => app.querySelector('.stage-head h2') || app.querySelector('h1, h2, h3') || app;
@@ -354,8 +356,12 @@ function helpPanel() {
         h('details', { class: 'card help-card teacher' },
             h('summary', {}, '👩‍🏫 선생님께'),
             h('button', { class: 'btn btn-primary btn-block', type: 'button', style: 'margin:4px 0 12px', onclick: showQr }, '📺 교실 화면에 QR 코드 띄우기'),
+            // 선생님용 인쇄 자료
+            h('div', { class: 'row', style: 'margin:0 0 12px' },
+                h('button', { class: 'btn btn-small', type: 'button', onclick: () => go({ screen: 'worksheet' }) }, '🖨️ 단원 평가지 만들기'),
+                h('button', { class: 'btn btn-small', type: 'button', onclick: () => go({ screen: 'roster' }) }, '📋 이 기기의 반 진도표')),
             list(['앱 주소를 QR 코드로 보여 주기만 하면 돼요. 회원 가입·로그인이 없고, 진행·채점·피드백은 앱이 해요.',
-                '정거장 하나는 **20~25분**쯤 걸려요(10개 정거장). 빨리 끝낸 학생은 **🎒 더 탐험하기**와 단원 마무리 활동을 하면 돼요.',
+                '정거장 하나는 **25~35분**쯤 걸려요(10개 정거장, 지도에 정거장마다 예상 시간이 보여요). 한 시간에 다 못 해도 다음 시간에 **하던 곳부터 이어서** 할 수 있어요. 빨리 끝낸 학생은 **🎒 더 탐험하기**와 단원 마무리 활동을 하면 돼요.',
                 '기록은 **그 기기에만** 저장되고 어디로도 보내지 않아요. 학생의 **📒 나의 역사 노트** 맨 위에 진도 요약이 있어 확인하거나 인쇄·PDF로 받을 수 있어요.',
                 '여러 반이 태블릿을 함께 써도 **이름과 번호**로 구분되어 기록이 섞이지 않아요. 학생은 시작 화면에서 자기 이름을 눌러 들어가요.',
                 '아이패드·아이폰은 7일 넘게 안 열면 기록이 지워질 수 있어요. **📲 앱 설치**를 해 두고, 수업 끝에 **💾 이어하기 코드**를 공책에 적게 해 주세요.',
@@ -740,6 +746,14 @@ function renderTimelineScreen() {
     renderTimeline(env, tl, { calm: tl.unit === 2 });
 }
 
+// 정거장 예상 시간(분): 이야기 카드 글자 수와 유물·장면 수로 어림해 5분 단위로
+function estimateMinutes(quest) {
+    const stage = type => quest.stages.find(s => s.type === type);
+    const chars = (stage('reading')?.cards || []).reduce((n, c) => n + c.text.join('').length, 0);
+    const minutes = chars / 250 + (stage('detective')?.artifacts.length || 0) * 2 + (stage('adventure')?.steps.length || 0) * 1.2 + 8;
+    return Math.max(15, Math.round(minutes / 5) * 5);
+}
+
 function stationButton(station) {
     const index = stations.indexOf(station);
     const state = stationState(station, index);
@@ -752,6 +766,7 @@ function stationButton(station) {
         h('span', { style: 'flex:1; min-width:0' },
             h('span', { class: 'name', style: 'display:block' }, station.name),
             h('span', { class: 'desc', style: 'display:block' }, station.desc),
+            station.quest && state !== 'done' ? h('span', { class: 'station-time' }, `⏱ 약 ${estimateMinutes(station.quest)}분`) : null,
             state === 'open' && rec?.stage ? h('span', { class: 'bar', style: 'display:block' }, h('i', { style: `width:${(rec.stage / total) * 100}%` })) : null),
         h('span', { class: 'state' }, label));
     btn.addEventListener('click', () => {
@@ -772,7 +787,7 @@ function renderQuest() {
     if (!rec.done && rec.stage >= quest.stages.length) { rec.done = true; persist(); }
     const stageIndex = ui.replay ? ui.stageIndex ?? 0 : Math.min(rec.stage, quest.stages.length);
 
-    const stepsBar = h('div', { class: 'steps', 'aria-label': '퀘스트 단계' }, ...quest.stages.map((s, i) => h('span', {
+    const stepsBar = h('div', { class: 'steps', role: 'group', 'aria-label': '퀘스트 단계' }, ...quest.stages.map((s, i) => h('span', {
         class: `step ${i < stageIndex || (rec.done && !ui.replay) ? 'done' : i === stageIndex ? 'now' : ''}`,
     }, h('span', { 'aria-hidden': 'true' }, i < stageIndex ? '✔' : s.emoji), h('span', { class: 'step-name' }, s.title))));
 
@@ -852,6 +867,7 @@ function renderQuestComplete(quest, rec) {
             h('h3', {}, '📝 나의 한 줄 정리'),
             ...rec.notes.map(n => h('div', { class: 'note-line' }, n))) : null,
         h('div', { class: 'card' }, h('h3', { style: 'margin-bottom:10px' }, tone('dexTitle')), dexGrid(found, true)),
+        challengeCard(quest.id, rec, () => (profile()?.quests[quest.id] === rec ? persist() : false)),
         h('div', { class: 'stack', style: 'margin-top:16px' },
             next && stationState(next, stations.indexOf(next)) === 'open'
                 ? h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: () => go({ screen: 'quest', questId: next.id, replay: false }) }, `다음 정거장: ${next.emoji} ${next.name} ▶`)
