@@ -2,7 +2,9 @@
 import { h, shuffle, plain } from './dom.js';
 import { units, stations, questOrder, avatars } from '../content/quests.js';
 import { decodeProgress } from './code.js';
+import { isLocked } from './lock.js';
 import { timelines } from '../content/timeline.js';
+import { MINDMAPS } from '../content/mindmaps.js';
 import { TEXTBOOK, pagesFor } from '../content/textbook.js';
 
 const CIRCLED = ['①', '②', '③', '④', '⑤'];
@@ -52,9 +54,19 @@ export function pickExtras(stationList, avoid = new Set()) {
     }
     const frames = stationList.flatMap(st => st.quest.stages.find(s => s.type === 'summary').frames.map(f => ({ station: st, frame: f })));
     const writing = frames.length ? pickOne(frames, avoid) : null;
+    // 단원 전체 범위면 생각 그물 한 가지를 빈칸 문제로(단원 마무리 활동과 같은 내용)
+    let mindmap = null;
+    const whole = units.findIndex(u => u.stations.length === stationList.length && u.stations.every(st => stationList.includes(st)));
+    const map = whole >= 0 && MINDMAPS.find(m => m.unit === whole);
+    if (map) {
+        const branch = pickOne(map.branches, avoid);
+        avoid.add(branch);
+        const answers = branch.lines.map(line => line.match(/\[([^\]]+)\]/)[1]);
+        mindmap = { branch, answers, bank: shuffle([...answers, ...map.extra.slice(0, 2)]) };
+    }
     if (sortQ) avoid.add(sortQ);
     if (writing) avoid.add(writing);
-    return { sort, order, writing };
+    return { sort, order, writing, mindmap };
 }
 
 function extrasView(extras, startNo) {
@@ -72,6 +84,13 @@ function extrasView(extras, startNo) {
             h('ul', { class: 'ws-sort' }, ...extras.order.shown.map((e, i) => h('li', {}, `${ORDER_MARKS[i]} ${e.t}`))),
             h('p', { class: 'ws-ox' }, '(      ) → (      ) → (      ) → (      )')));
     }
+    if (extras.mindmap) {
+        const { branch, bank } = extras.mindmap;
+        out.push(h('li', { value: String(n++) },
+            h('p', { class: 'ws-q' }, `생각 그물 「${branch.title}」의 빈칸에 알맞은 말을 낱말 상자에서 골라 쓰세요.`),
+            h('p', { class: 'small' }, `낱말 상자: ${bank.join(' · ')}`),
+            h('ul', { class: 'ws-sort' }, ...branch.lines.map(line => h('li', {}, line.replace(/\[[^\]]+\]/, '( ____________ )'))))));
+    }
     if (extras.writing) {
         const sentence = extras.writing.frame.parts.map(part => (typeof part === 'string' ? part : ' ________________ ')).join('');
         out.push(h('li', { value: String(n++) },
@@ -86,6 +105,7 @@ function extrasKey(extras, startNo) {
     let n = startNo;
     if (extras.sort) out.push(h('li', { value: String(n++) }, h('b', {}, extras.sort.items.map(item => `${item.t} → ${extras.sort.q.buckets[item.b]}`).join(' / '))));
     if (extras.order) out.push(h('li', { value: String(n++) }, h('b', {}, extras.order.answer.join(' → ')), ` — ${extras.order.shown.map(e => `${e.t}: ${e.year}`).join(', ')}`));
+    if (extras.mindmap) out.push(h('li', { value: String(n++) }, h('b', {}, extras.mindmap.answers.join(' / '))));
     if (extras.writing) out.push(h('li', { value: String(n++) }, h('b', {}, '예시 답: '), extras.writing.frame.example, ' (핵심어가 들어가면 맞은 것으로 봐요)'));
     return out;
 }
@@ -123,7 +143,7 @@ export function renderWorksheet(env) {
             h('p', { class: 'small muted', style: 'margin:0 0 10px' }, '앱의 개념 도전 문제은행에서 개념이 고르게 섞이도록 뽑아요. 인쇄하거나 PDF로 저장해 수업에 쓰세요.'),
             h('div', { class: 'row' }, scopeSelect, countSelect,
                 h('label', { class: 'ws-check' }, keyBox, ' 정답지 함께 인쇄'),
-                h('label', { class: 'ws-check' }, extrasBox, ' 생각하는 문제(분류·연표·서술형) 넣기'),
+                h('label', { class: 'ws-check' }, extrasBox, ' 생각하는 문제(분류·연표·생각 그물·서술형) 넣기'),
                 h('label', { class: 'ws-check' }, abBox, ' A·B형 두 가지 만들기')),
             h('div', { class: 'row', style: 'margin-top:12px' },
                 h('button', { class: 'btn btn-small', type: 'button', onclick: () => set({}) }, '🔁 다른 문제로 다시 뽑기'),
@@ -202,17 +222,27 @@ export function renderRoster(env) {
             h('td', {}, String(p.number)), h('td', {}, `${p.avatar || ''} ${p.name || '(이름 없음)'}`),
             h('td', {}, `${done} / ${stations.length}`), h('td', {}, `${passed} / ${stations.length}`),
             h('td', {}, p.fromCode ? '(코드에 없음)' : practice ? `${practice}곳` : '-'), h('td', {}, now),
-            h('td', {}, p.fromCode ? '이어하기 코드' : '이 기기'));
+            h('td', {}, p.fromCode ? '이어하기 코드' : '이 기기'),
+            h('td', {}, !p.fromCode && isLocked(p) ? h('button', {
+                class: 'btn btn-small', type: 'button', 'aria-label': `${p.number}번 ${p.name || ''} 그림 비밀번호 풀기`,
+                onclick: async () => {
+                    if (!confirm(`${p.number}번 ${p.name || ''} 탐험가의 그림 비밀번호를 풀까요?\n학생이 새로 정할 수 있어요.`)) return;
+                    delete p.lock;
+                    if (await env.persist() !== false) { env.toast('🔓 그림 비밀번호를 풀었어요.'); draw(); }
+                },
+            }, '🔓 풀기') : '-'));
     };
     const tableSlot = h('div');
+    const posterSlot = h('div', { class: 'poster' });
     const badSlot = h('div', { 'aria-live': 'polite' });
     const draw = () => {
         const { rows, bad } = parseCodes(codeText);
         const all = [...local, ...rows].sort(byNumber);
         tableSlot.replaceChildren(all.length ? h('div', { class: 'roster-wrap', tabindex: '0', role: 'region', 'aria-label': '진도표 (옆으로 밀어 보기)' }, h('table', { class: 'roster' },
             h('caption', { class: 'sr-only' }, '탐험가별 진도'),
-            h('thead', {}, h('tr', {}, ...['번호', '이름', '정거장 도장', '개념 도전 통과', '연습 통과', '지금 하는 곳', '기록'].map(t => h('th', { scope: 'col' }, t)))),
+            h('thead', {}, h('tr', {}, ...['번호', '이름', '정거장 도장', '개념 도전 통과', '연습 통과', '지금 하는 곳', '기록', '그림 비밀번호'].map(t => h('th', { scope: 'col' }, t)))),
             h('tbody', {}, ...all.map(row)))) : h('p', {}, '아직 이 기기에 탐험가가 없어요. 아래에 학생들의 이어하기 코드를 붙여 넣으면 반 전체 표를 만들 수 있어요.'));
+        posterSlot.replaceChildren(stampPoster(all));
         badSlot.replaceChildren(bad.length ? h('p', { class: 'feedback bad small' }, `읽지 못한 줄 ${bad.length}개: ${bad.slice(0, 3).join(' / ')}${bad.length > 3 ? ' …' : ''} — 코드를 다시 확인해 주세요.`) : '');
     };
     const area = h('textarea', { class: 'roster-codes', rows: '6', 'aria-label': '이어하기 코드 붙여 넣기', placeholder: '한 줄에 한 명씩 적어요. 예)\n김하늘 ABCDE-FGHIJ\nKLMNP-QRSTU' }, codeText);
@@ -225,6 +255,11 @@ export function renderRoster(env) {
             h('p', { class: 'small muted', style: 'margin:0 0 10px' }, '이 기기에 저장된 탐험가와, 아래에 붙여 넣은 이어하기 코드의 진도를 한 표로 보여 줘요. 서버로 보내지 않아요.'),
             tableSlot,
             h('button', { class: 'btn btn-primary btn-small no-print', type: 'button', style: 'margin-top:12px', onclick: () => window.print() }, '🖨️ 인쇄하기 / PDF로 저장')),
+        h('div', { class: 'card poster-card', id: 'class-poster' },
+            h('h2', { style: 'margin-bottom:6px' }, '🏅 학급 도장판'),
+            h('p', { class: 'small muted no-print', style: 'margin:0 0 8px' }, '교실에 붙일 수 있는 진도 포스터예요. 이 기기 탐험가와 붙여 넣은 코드가 함께 나와요.'),
+            posterSlot,
+            h('button', { class: 'btn btn-primary btn-small no-print', type: 'button', style: 'margin-top:10px', onclick: printPoster }, '🖨️ 도장판만 인쇄하기')),
         h('div', { class: 'card no-print' },
             h('h2', { style: 'margin-bottom:6px' }, '🧾 이어하기 코드로 반 전체 모으기'),
             h('p', { class: 'small muted', style: 'margin:0 0 8px' }, '학생들이 공책에 적은 코드를 모아 붙여 넣으세요(채팅·설문 응답을 그대로 붙여도 코드만 찾아 읽어요). 코드에는 번호·캐릭터·도장 진도만 담겨 있어요. 붙여 넣은 내용은 이 기기에만 남아요.'),
@@ -239,4 +274,25 @@ export function renderRoster(env) {
                 item.explain ? h('div', { class: 'small muted' }, `핵심: ${item.explain}`) : null)))
                 : h('p', {}, '아직 모인 기록이 없어요. 학생들이 개념 도전을 풀면 여기에 쌓여요.')),
     );
+    if (env.ui?.().poster) requestAnimationFrame(() => document.getElementById('class-poster')?.scrollIntoView({ block: 'start' }));
+}
+
+// 🏅 학급 도장판: 번호순으로 정거장마다 도장(✔)을 찍은 표
+function stampPoster(list) {
+    if (!list.length) return h('p', { class: 'small muted' }, '아직 탐험가가 없어요.');
+    return h('div', { class: 'roster-wrap', tabindex: '0', role: 'region', 'aria-label': '학급 도장판 (옆으로 밀어 보기)' },
+        h('table', { class: 'stamp-poster' },
+            h('caption', { class: 'sr-only' }, '학급 도장판'),
+            h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, '번호'), h('th', { scope: 'col' }, '이름'),
+                ...stations.map(s => h('th', { scope: 'col', title: s.name }, h('span', { 'aria-hidden': 'true' }, s.emoji), h('span', { class: 'sr-only' }, s.name))))),
+            h('tbody', {}, ...list.map(p => h('tr', {}, h('td', {}, String(p.number)), h('td', {}, p.name || '-'),
+                ...stations.map(s => h('td', { class: 'stamp-cell' }, p.quests?.[s.id]?.done ? '🏅' : '')))))));
+}
+
+function printPoster() {
+    document.body.classList.add('print-poster-only');
+    const done = () => { document.body.classList.remove('print-poster-only'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    window.print();
+    setTimeout(done, 1500);
 }

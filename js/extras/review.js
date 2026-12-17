@@ -6,6 +6,8 @@ import { feedbackBox, nextButton, focusActivity } from '../activities/common.js'
 import { renderQuestion } from '../activities/mastery.js';
 import { setCalm, tone } from '../tone.js';
 import { extrasOf } from '../storage.js';
+import { cardForConcept } from '../concept-map.js';
+import { EASY } from '../../content/easy.js';
 
 const PER_DAY = 3; // 한 번에 다시 풀 개념 수
 
@@ -48,6 +50,22 @@ export function waitingCount(profile) {
 }
 
 // env: { mount, topbar, go, profile, persist }
+// 맞춤 복습 경로: 틀린 개념의 쉬운 말 요약을 보여 주고, 관련 이야기 카드로 바로 가게 함
+function relearnPath(env, station, concept) {
+    const found = cardForConcept(station, concept);
+    if (!found) return '';
+    const easy = EASY[found.card.title];
+    const readingIndex = station.quest.stages.findIndex(s => s.type === 'reading');
+    return h('div', { class: 'card card-accent relearn', style: 'margin-top:10px' },
+        h('div', { class: 'small muted' }, '🧭 다시 배우는 길'),
+        h('p', { style: 'margin:4px 0 8px' }, h('b', {}, `「${found.card.title}」`), ' 카드에 이 개념이 나와요.'),
+        easy ? h('ul', { class: 'relearn-easy' }, ...easy.map(line => h('li', {}, line))) : null,
+        h('button', {
+            class: 'btn btn-small', type: 'button',
+            onclick: () => env.go({ screen: 'quest', questId: station.id, replay: true, stageIndex: readingIndex, cardAt: found.index }),
+        }, '📖 그 이야기 카드 다시 읽기'));
+}
+
 export function renderReview(env, stations) {
     const profile = env.profile();
     const box = extrasOf(profile).review;
@@ -76,6 +94,7 @@ export function renderReview(env, stations) {
             } else {
                 box[item.key] = { q: item.q, c: item.c, at: Date.now() };
                 slot.append(feedbackBox('bad', '📚 이렇게 기억해요 (내일 한 번 더 나와요)', question.explain));
+                slot.append(relearnPath(env, station, item.c));
             }
             if (await env.persist() === false) return;
             const last = index === items.length - 1;

@@ -2,7 +2,8 @@
 import { h, shuffle, scrollTop } from '../dom.js';
 import { feedbackBox, nextButton, focusActivity } from '../activities/common.js';
 import { extrasOf } from '../storage.js';
-import { places, outline, jeju, dmzLine } from '../../content/places.js';
+import { places as basePlaces, outline, jeju, dmzLine } from '../../content/places.js';
+import { localPlaces } from '../local-places.js';
 
 const QUIZ_COUNT = 5;
 const PIN_HIT_RADIUS = 22;
@@ -12,8 +13,11 @@ const proj = ([lat, lon]) => [Math.round((lon - 124) * 80), Math.round((43.1 - l
 const openItems = (env, place) => place.items.filter(it => env.stationDone(it.station));
 const isOpen = (env, place) => openItems(env, place).length > 0;
 
-export const placeCount = () => places.length;
-export const visitedCount = profile => places.filter(p => extrasOf(profile).places.visited?.[p.id]).length;
+// 진도 요약의 "가 본 곳"은 교과 내용의 장소만 세요. 선생님이 더한 우리 지역 유적은 지도에만 더해요.
+export const placeCount = () => basePlaces.length;
+export const visitedCount = profile => basePlaces.filter(p => extrasOf(profile).places.visited?.[p.id]).length;
+let places = basePlaces;
+const refreshPlaces = () => { places = [...basePlaces, ...localPlaces()]; };
 
 // 지도 그림 (핀은 data-place 로 찾아 누를 수 있게 함)
 function mapSvg(env, visited, selected) {
@@ -23,7 +27,7 @@ function mapSvg(env, visited, selected) {
     const pins = places.map(place => {
         const [x, y] = proj(place.at);
         const state = !isOpen(env, place) ? 'locked' : place.id === selected ? 'selected' : visited[place.id] ? 'visited' : 'open';
-        return `<g class="pin ${state}" data-place="${place.id}" transform="translate(${x} ${y})" tabindex="-1">`
+        return `<g class="pin ${state}${place.local ? ' local' : ''}" data-place="${place.id}" transform="translate(${x} ${y})" tabindex="-1">`
             + '<circle class="dot" r="11"/>'
             + `<title>${place.name}</title></g>`;
     }).join('');
@@ -63,11 +67,12 @@ function placeList(env, visited, selected, onPick) {
         return h('button', {
             type: 'button', class: `place-chip ${!open ? 'locked' : place.id === selected ? 'selected' : visited[place.id] ? 'visited' : ''}`,
             onclick: () => onPick(place),
-        }, open ? place.name : `🔒 ${place.name}`);
+        }, `${open ? '' : '🔒 '}${place.local ? '📍 ' : ''}${place.name}`);
     }));
 }
 
 export function renderPlaces(env, stations, { selected = null, mode = 'explore' } = {}) {
+    refreshPlaces();
     const store = extrasOf(env.profile()).places;
     if (!store.visited) store.visited = {};
     if (mode === 'quiz') return renderQuiz(env, stations);
@@ -98,7 +103,8 @@ export function renderPlaces(env, stations, { selected = null, mode = 'explore' 
     env.mount(
         env.topbar('🗺️ 문화유산 지도', () => env.go({ screen: 'map' }), '🗺️ 지도'),
         h('div', { class: 'card card-accent' },
-            h('h2', {}, `가 본 곳 ${visitedCount(env.profile())} / ${places.length}`),
+            h('h2', {}, `가 본 곳 ${visitedCount(env.profile())} / ${basePlaces.length}`),
+            places.some(p => p.local) ? h('p', { class: 'small', style: 'margin-top:4px' }, '📍 표시는 선생님이 더한 우리 지역 유적이에요.') : null,
             h('p', { class: 'small muted', style: 'margin:6px 0 10px' }, '정거장에서 배운 유적이 있는 곳이 지도에 나타나요. 점을 눌러 무엇을 배웠는지 다시 살펴보세요.'),
             h('button', {
                 class: 'btn btn-primary btn-small', type: 'button',
@@ -121,7 +127,7 @@ function legend() {
 function renderQuiz(env, stations) {
     const store = extrasOf(env.profile()).places;
     // 열린 곳마다 한 문제씩, 서로 다른 곳에서 QUIZ_COUNT 개
-    const pool = shuffle(places.filter(p => isOpen(env, p)).map(p => ({ place: p, item: shuffle(openItems(env, p))[0] })));
+    const pool = shuffle(basePlaces.filter(p => isOpen(env, p)).map(p => ({ place: p, item: shuffle(openItems(env, p))[0] })));
     const questions = pool.slice(0, QUIZ_COUNT);
     let index = 0;
     let score = 0;
