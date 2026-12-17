@@ -19,7 +19,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 Run all checks from the repository root:
 
 ```sh
-node --test tests/storage.test.mjs tests/grading.test.mjs tests/pwa.test.cjs
+node --test tests/*.test.mjs tests/*.test.cjs
 python3 tests/storage_browser.py -v
 python3 tests/rename-regressions.py -v
 python3 tests/delete-save-race.py -v
@@ -33,6 +33,7 @@ python3 tests/bgm.py -v
 python3 tests/ux-flow.py -v
 python3 tests/independent-flow.py -v
 python3 tests/content-levels.py -v
+python3 tests/classroom-tools.py -v
 python3 tests/activity-save.py -v
 python3 tests/activity-navigation.py -v
 python3 tests/extras-flow.py -v
@@ -121,3 +122,14 @@ suite separately exercises the actual workers, offline use and interrupted updat
 Narration tests inspect a controlled speech queue; physical voices and actual
 iPad/Safari devices still need device testing. Test profiles are synthetic and
 browser contexts are isolated from actual student records.
+
+## 코드 검사와 배포 전 점검
+
+```sh
+npx eslint@9.39.1 .                       # 코드 검사(설정: eslint.config.mjs)
+node tests/check-cache-bump.mjs origin/main # 앱 파일을 바꾸면 sw.js CACHE 버전도 올렸는지
+```
+
+GitHub Actions(`.github/workflows/test.yml`)가 main에 올리거나 PR을 만들 때 위 검사와 모든 테스트를 돌려요.
+테스트를 통과한 것만 배포하려면 저장소 Settings → Pages → Source를 **GitHub Actions**로 바꾸고,
+Actions 변수 `PAGES_VIA_ACTIONS`를 `true`로 추가하세요.

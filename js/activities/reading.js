@@ -10,6 +10,15 @@ const MIN_READ_MS = 2500; // 읽지 않고 바로 넘기지 않도록 잠깐 기
 let easyOn = false; // 🌱 쉬운 말로 보기를 켜 두면 다음 카드에서도 계속 보여요
 
 // 글이 어려운 친구를 위한 짧은 요약. 켜고 끌 수 있고, 본문은 그대로 남아요.
+// 🧰 도움 상자: 쉬운 말 요약과 낱말 뜻을 한곳에 모아요(본문 위, 접힌 채로 시작)
+function helpBox(card) {
+    const easy = easyToggle(card.title);
+    const gloss = glossaryBox(card.title, card.text);
+    if (!easy && !gloss) return null;
+    return h('div', { class: 'helpbox', role: 'group', 'aria-label': '도움 상자' },
+        h('span', { class: 'helpbox-title small' }, '🧰 도움 상자'), easy, gloss);
+}
+
 export function easyToggle(title) {
     const lines = EASY[title];
     if (!lines) return null;
@@ -76,9 +85,8 @@ export function renderReading(root, stage, ctx) {
                 stage.cards.length >= 6 && index === Math.floor(stage.cards.length / 2) ? h('p', { class: 'rest-note' }, '☕ 절반 왔어요! 여기서 쉬어도 괜찮아요. 다음에 이 자리부터 이어서 할 수 있어요.') : null,
                 artBlock(card.art, art),
                 h('h2', { class: 'center', style: 'margin-bottom:12px' }, card.title),
-                easyToggle(card.title),
+                helpBox(card),
                 h('div', { class: 'story-text' }, ...card.text.map(p => h('p', {}, rich(p)))),
-                glossaryBox(card.title, card.text),
                 readBtn,
                 checkSlot,
             ),

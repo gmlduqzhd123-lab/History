@@ -5,7 +5,7 @@ import { setCalm } from '../tone.js';
 import { extrasOf } from '../storage.js';
 
 // env: { mount, topbar, go, profile, persist }
-export function renderTimeline(env, timeline, { calm = false } = {}) {
+export function renderTimeline(env, timeline, { calm = false, ranges = [] } = {}) {
     setCalm(calm);
     const record = extrasOf(env.profile()).timeline;
     const placed = []; // 붙인 사건의 순서 번호
@@ -73,6 +73,12 @@ export function renderTimeline(env, timeline, { calm = false } = {}) {
             strip),
         poolCard,
     );
-    env.mount(env.topbar('⏳ 연표 잇기', () => env.go({ screen: 'map' }), '🗺️ 지도'), body);
+    // 단원 연표와 큰 연표를 한 화면에서 골라요(아직 안 열린 범위는 🔒)
+    const rangeBar = ranges.length > 1 ? h('nav', { class: 'tl-ranges row', 'aria-label': '연표 범위' }, ...ranges.map(range => h('button', {
+        class: `btn btn-small${range.key === timeline.key ? ' btn-primary' : ''}`, type: 'button',
+        'aria-current': range.key === timeline.key ? 'true' : null, 'aria-disabled': range.open ? null : 'true',
+        onclick: () => (range.open ? range.key !== timeline.key && env.go({ screen: 'timeline', key: range.key }) : env.toast(`🔒 ${range.lockedMsg}`)),
+    }, `${range.open ? '' : '🔒 '}${range.label}${range.done ? ' ✅' : ''}`))) : null;
+    env.mount(env.topbar('⏳ 연표 잇기', () => env.go({ screen: 'map' }), '🗺️ 지도'), rangeBar, body);
     scrollTop();
 }

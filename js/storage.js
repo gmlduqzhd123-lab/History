@@ -64,19 +64,7 @@ function readData(requireAccess = false) {
             // 기록이 일부 빠지거나 깨져 있어도 앱이 멈추지 않도록 모양을 맞춤
             data.profiles = mapOf(data.profiles);
             for (const [key, p] of Object.entries(data.profiles)) {
-                // 잘못 남은 번호 객체의 숫자 변환이 예외를 내더라도 다른 학생 기록은 보존함.
-                const number = isRecord(p) && (typeof p.number === 'number' || typeof p.number === 'string') ? Number(p.number) : NaN;
-                if (!Number.isInteger(number)) { delete data.profiles[key]; continue; }
-                p.number = number;
-                p.name = cleanName(p.name);
-                extrasOf(p);
-                p.quests = mapOf(p.quests);
-                for (const [questId, q] of Object.entries(p.quests)) {
-                    if (!isRecord(q)) { delete p.quests[questId]; continue; }
-                    if (!Array.isArray(q.notes)) q.notes = [];
-                    // 단계는 끝낸 단계 수(0~5). 음수·소수로 잘못 남으면 없는 화면을 렌더하지 않음.
-                    q.stage = Number.isFinite(q.stage) ? Math.max(0, Math.min(5, Math.trunc(q.stage))) : 0;
-                }
+                if (!normalizeProfile(p)) delete data.profiles[key];
             }
             if (data.current != null && !Object.prototype.hasOwnProperty.call(data.profiles, data.current)) data.current = null;
             return data;
@@ -177,6 +165,24 @@ export function saveData(data) {
     pendingRequests.set(data, request);
     saving.then(() => { if (pendingRequests.get(data) === request) pendingRequests.delete(data); });
     return saving;
+}
+
+// 기록 한 명의 모양을 맞춤(저장본 읽기·백업 파일 불러오기에 함께 씀). 쓸 수 없는 기록이면 null.
+// 잘못 남은 번호 객체의 숫자 변환이 예외를 내더라도 다른 학생 기록은 보존함.
+export function normalizeProfile(p) {
+    const number = isRecord(p) && (typeof p.number === 'number' || typeof p.number === 'string') ? Number(p.number) : NaN;
+    if (!Number.isInteger(number)) return null;
+    p.number = number;
+    p.name = cleanName(p.name);
+    extrasOf(p);
+    p.quests = mapOf(p.quests);
+    for (const [questId, q] of Object.entries(p.quests)) {
+        if (!isRecord(q)) { delete p.quests[questId]; continue; }
+        if (!Array.isArray(q.notes)) q.notes = [];
+        // 단계는 끝낸 단계 수(0~5). 음수·소수로 잘못 남으면 없는 화면을 렌더하지 않음.
+        q.stage = Number.isFinite(q.stage) ? Math.max(0, Math.min(5, Math.trunc(q.stage))) : 0;
+    }
+    return p;
 }
 
 export const MAX_NAME = 10;

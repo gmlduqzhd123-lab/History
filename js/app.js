@@ -6,6 +6,9 @@ import { stopSpeaking } from './tts.js';
 import { fillPicture, creditLine } from './picture.js';
 import { setCalm, tone } from './tone.js';
 import { units, stations, questOrder, avatars } from '../content/quests.js';
+import { installErrorHandling } from './errors.js';
+import { isLocked, askPicturePassword, choosePicturePassword } from './lock.js';
+import { importFromUrl } from './local-places.js';
 import { renderDetective } from './activities/detective.js';
 import { renderReading } from './activities/reading.js';
 import { renderAdventure } from './activities/adventure.js';
@@ -24,11 +27,27 @@ import { renderLanding, landingHeader, STOPS } from './landing.js';
 import { art } from './art.js';
 import { prepareOffline, remountOfflineStatus } from './offline.js';
 import { initBgm, bgmButton } from './bgm.js';
-import { renderWorksheet, renderRoster } from './teacher.js';
 import { challengeCard } from './challenge.js';
 import { storyCard } from './story.js';
 import { renderMindmap, mindmapFor } from './extras/mindmap.js';
-import { LESSONS, TEXTBOOK } from '../content/textbook.js';
+
+// 예상하지 못한 오류가 나도 흰 화면 대신 안내하고, 선생님 화면에서 볼 수 있게 기기에 기록
+installErrorHandling(toast);
+
+// 🌙 어두운 화면(선택): 탐험가 메뉴에서 켜고 끄며, 이 기기에 기억해요
+const THEME_KEY = 'history-quest:theme';
+function applyTheme(theme) {
+    if (theme === 'dark') document.documentElement.dataset.theme = 'dark';
+    else delete document.documentElement.dataset.theme;
+}
+function readTheme() { try { return localStorage.getItem(THEME_KEY) || 'light'; } catch { return 'light'; } }
+function toggleTheme() {
+    const next = readTheme() === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, next); } catch { /* 이번 화면에서만 바뀜 */ }
+    applyTheme(next);
+    toast(next === 'dark' ? '🌙 어두운 화면으로 바꿨어요.' : '☀️ 밝은 화면으로 바꿨어요.');
+}
+applyTheme(readTheme());
 
 const renderers = {
     detective: renderDetective,
@@ -194,6 +213,36 @@ function go(next, skipGuard = false, historyMode = 'auto') {
     syncHistory(historyMode);
 }
 
+// 선생님 도구는 처음 화면에 필요 없으므로 쓸 때만 불러와요(첫 방문 때 받을 파일이 줄어요)
+let screenToken = 0;
+function lazyScreen(load, show) {
+    const token = ++screenToken;
+    return () => {
+        mount(h('div', { class: 'card center', 'aria-busy': 'true' }, h('p', { class: 'muted' }, '불러오는 중…')));
+        load().then(module => {
+            if (token !== screenToken) return; // 그사이 다른 화면으로 갔으면 그리지 않음
+            clear(app);
+            show(module);
+            remountOfflineStatus();
+            const heading = app.querySelector('h1, h2') || app.querySelector('.topbar .title');
+            if (heading && !document.querySelector('[role="dialog"]')) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+        })
+            .catch(() => mount(topbar('⚠️ 불러오지 못했어요', () => go({ screen: 'welcome', tab: 'help' })),
+                h('div', { class: 'card' }, h('p', {}, '이 화면을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.'))));
+    };
+}
+const teacherEnv = () => ({ ...env, ui: () => ui, showQr, profiles: () => data.profiles });
+const TEACHER_SCREENS = {
+    teacher: () => lazyScreen(() => import('./teacher-hub.js'), m => m.renderTeacherHub(teacherEnv()))(),
+    projector: () => lazyScreen(() => import('./teacher-hub.js'), m => m.renderProjector(teacherEnv()))(),
+    'lesson-table': () => lazyScreen(() => import('./teacher-hub.js'), m => m.renderLessonTable(teacherEnv()))(),
+    'local-places': () => lazyScreen(() => import('./teacher-hub.js'), m => m.renderLocalPlaces(teacherEnv()))(),
+    'review-check': () => lazyScreen(() => import('./teacher-hub.js'), m => m.renderReviewCheck(teacherEnv()))(),
+    'error-log': () => lazyScreen(() => import('./teacher-hub.js'), m => m.renderErrorLog(teacherEnv()))(),
+    worksheet: () => lazyScreen(() => import('./teacher.js'), m => m.renderWorksheet(teacherEnv()))(),
+    roster: () => lazyScreen(() => import('./teacher.js'), m => m.renderRoster(teacherEnv()))(),
+};
+
 function render({ focusHeading = false, focusId = null } = {}) {
     // 같은 화면을 다시 그릴 때는 선택하던 버튼을 지키고, 새 화면에서는 제목부터 읽게 함.
     const active = app.contains(document.activeElement) ? document.activeElement : null;
@@ -201,14 +250,15 @@ function render({ focusHeading = false, focusId = null } = {}) {
         id: active.id, tag: active.tagName, label: active.getAttribute('aria-label'), text: active.textContent,
     } : null;
     screenBeforeNavigate = null;
+    screenToken++;
     screenCleanup?.();
     screenCleanup = null;
     clear(app);
     setCalm(false);
-    if (!profile()) ui = ['welcome', 'register', 'code', 'worksheet', 'roster'].includes(ui.screen) ? ui : { screen: 'welcome' };
+    if (!profile()) ui = ['welcome', 'register', 'code', ...Object.keys(TEACHER_SCREENS)].includes(ui.screen) ? ui : { screen: 'welcome' };
     app.classList.toggle('landing-page', ui.screen === 'welcome');
     document.body.classList.toggle('landing-home', ui.screen === 'welcome');
-    ({ welcome: renderWelcome, register: renderRegister, code: renderCodeEntry, map: renderMap, quest: renderQuest, notes: renderNotes, timeline: renderTimelineScreen, review: () => renderReview(env, stations), people: () => renderPeople(env, stations), person: () => renderPerson(env, stations, ui.id), places: () => renderPlaces(env, stations, ui), writing: renderWritingScreen, inquiry: renderInquiryScreen, lessons: renderLessons, mindmap: renderMindmapScreen, worksheet: () => renderWorksheet({ ...env, ui: () => ui }), roster: () => renderRoster({ ...env, profiles: () => data.profiles }) }[ui.screen] || renderWelcome)();
+    ({ welcome: renderWelcome, register: renderRegister, code: renderCodeEntry, map: renderMap, quest: renderQuest, notes: renderNotes, timeline: renderTimelineScreen, review: () => renderReview(env, stations), people: () => renderPeople(env, stations), person: () => renderPerson(env, stations, ui.id), places: () => renderPlaces(env, stations, ui), writing: renderWritingScreen, inquiry: renderInquiryScreen, lessons: () => lazyScreen(() => import('./lessons.js'), m => m.renderLessons({ ...env, stationState }))(), mindmap: renderMindmapScreen, ...TEACHER_SCREENS }[ui.screen] || renderWelcome)();
     remountOfflineStatus();
     if (document.querySelector('[role="dialog"]')) return;
     const heading = () => app.querySelector('.stage-head h2') || app.querySelector('h1, h2, h3') || app;
@@ -276,7 +326,7 @@ function renderWelcome() {
             avatar: p.avatar, name: whoName(p), number: p.name ? `${p.number}번` : '',
             done: states.filter(state => state === 'done').length,
             next: next ? next.name : null,
-            go: () => go({ screen: 'map' }),
+            go: () => (isLocked(p) ? enterExplorer(data.current) : go({ screen: 'map' })),
         } : null,
         // 공용 태블릿: 마지막 학생이 아니면 자기 이름을 눌러 들어감
         explorers: saved.length > 0 && !(p && saved.length === 1) ? explorerCard(saved.filter(([key]) => key !== data.current), !!p) : null,
@@ -288,12 +338,23 @@ function renderWelcome() {
     }));
 }
 
+// 탐험가로 들어가기: 그림 비밀번호가 있으면 먼저 확인
+let unlockedKey = null; // 이번에 연 창에서 그림 비밀번호를 이미 확인한 탐험가(홈 화면을 오갈 때마다 묻지 않게)
+async function enterExplorer(key) {
+    const p = data.profiles[key];
+    if (!p) return;
+    if (isLocked(p) && unlockedKey !== key && !await askPicturePassword(p, whoName(p))) return;
+    unlockedKey = key;
+    data.current = key;
+    if (await persist()) go({ screen: 'map' });
+}
+
 // 이 기기의 탐험가 목록. 공용 태블릿처럼 여러 명이면 이름·번호로 찾는 칸을 보여 줌
 function explorerCard(saved, others = false) {
     const list = h('div', { class: 'explorer-list' }, ...saved.map(([key, p]) => h('button', {
         type: 'button', 'data-find': `${p.name} ${p.number}번`,
-        onclick: async () => { data.current = key; if (await persist()) go({ screen: 'map' }); },
-    }, h('span', { class: 'av' }, p.avatar), whoName(p), p.name ? h('span', { class: 'small muted' }, `${p.number}번`) : null)));
+        onclick: () => enterExplorer(key),
+    }, h('span', { class: 'av' }, p.avatar), whoName(p), p.name ? h('span', { class: 'small muted' }, `${p.number}번`) : null, isLocked(p) ? h('span', { class: 'lock-mark', 'aria-label': '그림 비밀번호 있음' }, '🔒') : null)));
     let search = null;
     if (saved.length > 8) {
         const empty = h('p', { class: 'small muted hidden', style: 'margin-top:8px' }, '찾는 탐험가가 없어요. 처음이라면 🙋 새 탐험가로 시작하기를 눌러요.');
@@ -361,7 +422,8 @@ function helpPanel() {
                 '**📲 앱 설치** — 홈 화면에 아이콘을 만들어 바로 열어요. 인터넷이 끊겨도 탐험할 수 있어요.'])),
         h('details', { class: 'card help-card teacher' },
             h('summary', {}, '👩‍🏫 선생님께'),
-            h('button', { class: 'btn btn-primary btn-block', type: 'button', style: 'margin:4px 0 12px', onclick: showQr }, '📺 교실 화면에 QR 코드 띄우기'),
+            h('button', { class: 'btn btn-primary btn-block', type: 'button', style: 'margin:4px 0 8px', onclick: () => go({ screen: 'teacher' }) }, '👩‍🏫 선생님 화면 열기 (평가지·진도표·교실 화면·지역 유적)'),
+            h('button', { class: 'btn btn-block', type: 'button', style: 'margin:0 0 12px', onclick: showQr }, '📺 교실 화면에 QR 코드 띄우기'),
             // 선생님용 인쇄 자료
             h('div', { class: 'row', style: 'margin:0 0 12px' },
                 h('button', { class: 'btn btn-small', type: 'button', onclick: () => go({ screen: 'worksheet' }) }, '🖨️ 단원 평가지 만들기'),
@@ -371,7 +433,7 @@ function helpPanel() {
                 '기록은 **그 기기에만** 저장되고 어디로도 보내지 않아요. 학생의 **📒 나의 역사 노트** 맨 위에 진도 요약이 있어 확인하거나 인쇄·PDF로 받을 수 있어요.',
                 '여러 반이 태블릿을 함께 써도 **이름과 번호**로 구분되어 기록이 섞이지 않아요. 학생은 시작 화면에서 자기 이름을 눌러 들어가요.',
                 '아이패드·아이폰은 7일 넘게 안 열면 기록이 지워질 수 있어요. **📲 앱 설치**를 해 두고, 수업 끝에 **💾 이어하기 코드**를 공책에 적게 해 주세요.',
-                '교과서 출판사와 관계없이 5학년 2학기 역사(선사 시대~6·25 전쟁)의 핵심 내용으로 만들었어요. 용어·연도는 쓰시는 교과서와 한 번 대조해 주세요.',
+                '5학년 2학기 역사(선사 시대~6·25 전쟁)를 **아이스크림 『사회 5-2』** 차례와 용어에 맞췄어요. 다른 교과서를 쓰시면 용어·연도를 한 번 대조해 주세요. 선생님 화면의 **콘텐츠 검수표**에 살펴볼 내용을 모아 두었어요.',
                 '인터넷으로 한 번 열어 두면 그다음부터는 인터넷 없이 탐험할 수 있어요. 준비하지 못하면 화면 위쪽에 안내가 나오니, 인터넷에 연결한 채로 **다시 준비하기**를 눌러 주세요. **iOS 14 이상**이나 최신 **크롬·웨일·삼성 인터넷·엣지**에서 열려요.',
                 '**개념 도전**을 세 번 넘게 통과하지 못한 학생은 **연습 통과**로 다음 단계에 갈 수 있어요. 역사 노트에 "연습 통과"로 표시되고, 헷갈린 개념은 복습 상자에서 다시 풀어요.',
                 '**배경음악**은 처음에 꺼져 있어요. 학생이 화면 위쪽 🔇 버튼을 누르면 켜지고, 그 기기에서는 다음에도 켜진 채로 기억해요. 6·25 전쟁처럼 무거운 내용에서는 저절로 멈춰요.',
@@ -447,6 +509,9 @@ function renderCodeEntry() {
     const input = h('input', { class: 'code-input', type: 'text', placeholder: 'XXXXX-XXXXX', maxlength: '14', autocomplete: 'off', 'aria-label': '이어하기 코드' });
     const nameEl = nameInput();
     const msg = h('div');
+    const fileMsg = h('div', { 'aria-live': 'polite' });
+    const fileInput = h('input', { type: 'file', accept: '.json,application/json', class: 'file-input', 'aria-label': '백업 파일 고르기' });
+    fileInput.addEventListener('change', () => restoreBackup(fileInput.files?.[0], fileMsg));
     const submit = async () => {
         const result = decodeProgress(input.value, questOrder, avatars);
         // 글자를 잘못 옮겨 적어 우연히 맞는 코드가 되어도 없는 번호(41번 이상)면 받지 않음
@@ -493,6 +558,11 @@ function renderCodeEntry() {
             nameEl,
             h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: submit }, '계속하기'),
             msg),
+        h('div', { class: 'card stack' },
+            h('h2', {}, '📁 백업 파일로 불러오기'),
+            h('p', { class: 'small muted' }, '"내 기록 파일로 저장"으로 받은 파일을 열면 쓴 글과 탐구 기록까지 그대로 옮겨져요.'),
+            fileInput,
+            fileMsg),
     );
     input.focus();
 }
@@ -531,8 +601,11 @@ function showMenu() {
         h('div', { class: 'stack' },
             h('button', { class: 'btn btn-block', type: 'button', onclick: () => { close(); showRename(); } }, '✏️ 이름 바꾸기'),
             h('button', { class: 'btn btn-block', type: 'button', onclick: () => { close(); showCode(); } }, '💾 이어하기 코드 보기'),
+            h('button', { class: 'btn btn-block', type: 'button', onclick: () => { close(); saveBackup(); } }, '📁 내 기록 파일로 저장(백업)'),
+            h('button', { class: 'btn btn-block', type: 'button', onclick: () => { close(); editPicturePassword(); } }, isLocked(p) ? '🔒 그림 비밀번호 바꾸기·없애기' : '🔒 그림 비밀번호 정하기(공용 기기)'),
             h('button', { class: 'btn btn-block', type: 'button', onclick: () => { close(); go({ screen: 'notes' }); } }, '📒 나의 역사 노트'),
             h('button', { class: 'btn btn-block', type: 'button', onclick: () => { close(); showGuide(); } }, '❓ 탐험 방법'),
+            h('button', { class: 'btn btn-block', type: 'button', onclick: () => { close(); toggleTheme(); } }, readTheme() === 'dark' ? '☀️ 밝은 화면으로' : '🌙 어두운 화면으로'),
             isStandalone() ? null : h('button', { class: 'btn btn-block', type: 'button', onclick: () => { close(); installApp(); } }, '📲 앱 설치'),
             h('button', { class: 'btn btn-block', type: 'button', onclick: () => {
                 close();
@@ -612,6 +685,53 @@ function showRename() {
     nameEl.focus();
 }
 
+async function editPicturePassword() {
+    const p = profile();
+    if (!p) return;
+    if (isLocked(p)) {
+        if (!await askPicturePassword(p, whoName(p))) return;
+        if (confirm('그림 비밀번호를 없앨까요?\n[확인] 없애기 · [취소] 새 그림으로 바꾸기')) {
+            delete p.lock;
+            if (await persist()) toast('🔓 그림 비밀번호를 없앴어요.');
+            return;
+        }
+    }
+    const code = await choosePicturePassword();
+    if (!code || profile() !== p) return;
+    p.lock = code;
+    if (await persist()) toast('🔒 그림 비밀번호를 정했어요. 다음부터 내 이름을 누르면 그림을 물어봐요.');
+}
+
+async function saveBackup() {
+    const p = profile();
+    if (!p) return;
+    try {
+        const { downloadBackup } = await import('./backup.js'); // 쓸 때만 불러옴
+        downloadBackup(p);
+        toast('📁 기록 파일을 내려받았어요. 다른 기기의 "이어하기 → 백업 파일로 불러오기"에서 열 수 있어요.');
+    } catch {
+        toast('⚠️ 이 기기에서는 파일로 저장하지 못했어요. 노트를 PDF로 저장해 주세요.');
+    }
+}
+
+// 백업 파일 불러오기: 같은 번호·이름 기록이 있으면 물어보고 바꾸고, 없으면 새 탐험가로 넣음
+async function restoreBackup(file, msg) {
+    let result;
+    try { result = await (await import('./backup.js')).readFile(file); } // 쓸 때만 불러옴
+    catch { result = { error: '파일을 읽지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.' }; }
+    const { profile: restored, error } = result;
+    if (error) return msg.replaceChildren(h('div', { class: 'feedback bad' }, error));
+    let key = findProfileKey(restored.number, restored.name);
+    if (key === false) return;
+    if (key && !confirm(`이 기기에 있는 ${whoName(data.profiles[key])} 탐험가의 기록을 파일 내용으로 바꿀까요?\n(지금 기기에 있는 기록은 사라져요)`)) return;
+    if (!key) key = newProfileKey(restored.number, restored.name);
+    data.profiles[key] = restored;
+    data.current = key;
+    if (!await persist(true, '⚠️ 이 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.')) return;
+    toast(`${restored.avatar} ${whoName(restored)} 탐험가의 기록을 불러왔어요!`);
+    go({ screen: 'map' });
+}
+
 // 이어하기 코드에 담기는 것과 담기지 않는 것. 이 기기에만 남는 글이 있으면 눈에 띄게 알려 줌.
 function codeScope(p, toNotes) {
     const ex = extrasOf(p);
@@ -625,7 +745,9 @@ function codeScope(p, toNotes) {
     return h('div', { class: 'code-scope' },
         h('p', { class: 'small' }, h('b', {}, '✅ 코드에 담겨요: '), '번호, 캐릭터, 정거장 진도(도장)'),
         h('p', { class: 'small' }, h('b', {}, '⚠️ 이 기기에만 남아요: '), '이름', localOnly.length ? `, ${localOnly.join(', ')}` : '', ' — 기기를 바꾸면 옮겨지지 않아요.'),
-        localOnly.length ? h('button', { class: 'btn btn-small', type: 'button', onclick: toNotes }, '📒 나의 노트를 PDF로 저장하러 가기') : null);
+        localOnly.length ? h('div', { class: 'row' },
+            h('button', { class: 'btn btn-small', type: 'button', onclick: saveBackup }, '📁 기록 파일로 저장(다른 기기로 옮기기)'),
+            h('button', { class: 'btn btn-small', type: 'button', onclick: toNotes }, '📒 나의 노트를 PDF로 저장하러 가기')) : null);
 }
 
 function showCode() {
@@ -650,40 +772,6 @@ function showGuide() {
             h('div', {}, '🔊 글이 길면 ', h('b', {}, '읽어 주기'), '를 눌러요.'),
             h('div', {}, '💾 수업이 끝나면 ', h('b', {}, '이어하기 코드'), '를 적어 둬요.')),
         h('button', { class: 'btn btn-primary btn-block', type: 'button', style: 'margin-top:14px', onclick: () => close() }, '알겠어요!'),
-    );
-}
-
-// ---------- 교과서 차시로 찾기 ----------
-// 수업 시간에 "오늘 배운 곳"을 바로 찾아가요. 마친 곳은 그 이야기 카드부터 복습하고, 아직이면 정거장을 시작해요.
-function openLesson(lesson) {
-    const index = stations.findIndex(s => s.id === lesson.station);
-    const station = stations[index];
-    const state = stationState(station, index);
-    const rec = profile().quests[station.id];
-    const readingIndex = station.quest.stages.findIndex(s => s.type === 'reading');
-    if (state === 'done' || (rec?.stage ?? 0) > readingIndex) return go({ screen: 'quest', questId: station.id, replay: true, stageIndex: readingIndex, cardAt: lesson.card });
-    if (state === 'open') return go({ screen: 'quest', questId: station.id, replay: false });
-    return toast(`🔒 「${station.name}」은 앞 정거장에서 도장을 받으면 열려요.`);
-}
-
-function renderLessons() {
-    mount(
-        topbar('📚 교과서 차시로 찾기', () => go({ screen: 'map' }), '🗺️ 지도', { narrow: true }),
-        h('div', { class: 'card card-accent' },
-            h('p', {}, rich(`**${TEXTBOOK.name}** 교과서의 차시예요. 오늘 배운 차시를 누르면 앱에서 같은 내용을 찾아가요.`)),
-            h('p', { class: 'small muted', style: 'margin-top:4px' }, '마친 정거장은 그 이야기 카드부터 복습하고(기록은 그대로), 아직 하지 않은 정거장은 처음부터 시작해요.')),
-        ...units.map((unit, u) => h('section', { class: 'card lesson-unit' },
-            h('h2', { style: 'margin-bottom:8px' }, `📚 ${unit.title}`),
-            h('div', { class: 'stack' }, ...LESSONS.filter(l => l.unit === u).map(lesson => {
-                const index = stations.findIndex(s => s.id === lesson.station);
-                const state = stationState(stations[index], index);
-                return h('button', {
-                    class: `btn btn-block lesson-btn${state === 'locked' ? ' locked' : ''}`, type: 'button',
-                    'aria-disabled': state === 'locked' ? 'true' : null,
-                    onclick: () => openLesson(lesson),
-                }, h('span', { class: 'lesson-n' }, lesson.n), h('span', { class: 'lesson-title' }, lesson.title),
-                    h('span', { class: 'small muted lesson-meta' }, `${lesson.pages} · ${state === 'done' ? '✔ 복습' : state === 'locked' ? '🔒' : '▶'} ${stations[index].name}`));
-            })))),
     );
 }
 
@@ -807,7 +895,12 @@ function renderTimelineScreen() {
     const tl = timelines.find(t => t.key === ui.key);
     const open = tl && (tl.unit == null ? allDone() : unitDone(tl.unit));
     if (!open) return go({ screen: 'map' });
-    renderTimeline(env, tl, { calm: tl.unit === 2 });
+    const ranges = timelines.map(t => ({
+        key: t.key, label: t.unit == null ? '큰 연표' : `단원 ${t.unit + 1}`,
+        open: t.unit == null ? allDone() : unitDone(t.unit), done: !!extrasOf(profile()).timeline[t.key]?.done,
+        lockedMsg: t.unit == null ? '10개 정거장을 모두 마치면 열려요.' : '이 단원의 정거장을 모두 마치면 열려요.',
+    }));
+    renderTimeline(env, tl, { calm: tl.unit === 2, ranges });
 }
 
 // 정거장 예상 시간(분): 이야기 카드 글자 수와 유물·장면 수로 어림해 5분 단위로
@@ -925,21 +1018,28 @@ function renderQuestComplete(quest, rec) {
             h('div', { class: 'row', style: 'justify-content:center' },
                 h('button', { class: 'btn btn-primary', type: 'button', onclick: () => go({ screen: 'notes' }) }, '📒 나의 역사 노트 보기'),
                 h('button', { class: 'btn', type: 'button', onclick: () => go({ screen: 'timeline', key: 'all' }) }, '⏳ 큰 연표 잇기'))) : null,
-        h('div', { class: 'card center' },
+        // 도장과 다음 할 일을 맨 위에: 무엇을 하면 되는지 바로 보이게
+        h('div', { class: 'card center complete-head' },
             h('div', { class: 'stamp' }, h('span', { class: 'big' }, quest.emoji), tone('questStamp')),
             h('h2', {}, ui.justFinished ? tone('questDone') : tone('questDoneAgain')),
-            h('p', { class: 'muted', style: 'margin-top:6px' }, `탐험 질문: ${quest.question}`)),
+            h('p', { class: 'muted', style: 'margin-top:6px' }, `탐험 질문: ${quest.question}`),
+            h('div', { class: 'stack', style: 'margin-top:14px' },
+                next && stationState(next, stations.indexOf(next)) === 'open'
+                    ? h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: () => go({ screen: 'quest', questId: next.id, replay: false }) }, `다음 정거장: ${next.emoji} ${next.name} ▶`)
+                    : null,
+                h('button', { class: 'btn btn-block', type: 'button', onclick: showCode }, '💾 이어하기 코드 보기 (공책에 적어 두기)'))),
         rec.notes?.length ? h('div', { class: 'card' },
             h('h3', {}, '📝 나의 한 줄 정리'),
             ...rec.notes.map(n => h('div', { class: 'note-line' }, n))) : null,
-        h('div', { class: 'card' }, h('h3', { style: 'margin-bottom:10px' }, tone('dexTitle')), dexGrid(found, true)),
-        storyCard(quest.id),
-        challengeCard(quest.id, rec, () => (profile()?.quests[quest.id] === rec ? persist() : false)),
+        // 시간이 남는 친구를 위한 활동은 한 묶음으로
+        h('section', { class: 'more-to-do', 'aria-labelledby': 'more-to-do-title' },
+            h('h2', { id: 'more-to-do-title', class: 'more-title' }, '🎒 시간이 남으면 더 해 보기'),
+            storyCard(quest.id),
+            challengeCard(quest.id, rec, () => (profile()?.quests[quest.id] === rec ? persist() : false)),
+            h('details', { class: 'card dex-details', open: ui.justFinished ? true : null },
+                h('summary', {}, h('h3', { style: 'display:inline' }, tone('dexTitle'))),
+                h('div', { style: 'margin-top:10px' }, dexGrid(found, true)))),
         h('div', { class: 'stack', style: 'margin-top:16px' },
-            next && stationState(next, stations.indexOf(next)) === 'open'
-                ? h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: () => go({ screen: 'quest', questId: next.id, replay: false }) }, `다음 정거장: ${next.emoji} ${next.name} ▶`)
-                : null,
-            h('button', { class: 'btn btn-block', type: 'button', onclick: showCode }, '💾 이어하기 코드 보기 (공책에 적어 두기)'),
             h('button', { class: 'btn btn-block', type: 'button', onclick: () => go({ screen: 'quest', questId: quest.id, replay: true, stageIndex: 0 }) }, '🔁 처음부터 다시 복습하기'),
             h('button', { class: 'btn btn-block', type: 'button', onclick: () => go({ screen: 'map' }) }, '🗺️ 지도로 돌아가기')),
     );
@@ -1035,12 +1135,6 @@ window.addEventListener('appinstalled', () => {
     toast('📲 앱이 설치되었어요! 홈 화면에서 바로 열 수 있어요.');
 });
 
-// 이미 앱으로 열었으면 버튼을 보이지 않음
-function installButton(cls) {
-    if (isStandalone()) return null;
-    return h('button', { class: cls, type: 'button', onclick: installApp }, '📲 앱 설치');
-}
-
 async function installApp() {
     if (installPrompt) {
         const promptEvent = installPrompt;
@@ -1080,9 +1174,16 @@ function showInstallGuide() {
 
 // ---------- 시작 ----------
 // 이 기기에 탐험가가 한 명뿐이면 바로 지도로, 여러 명이면(공용 태블릿) 시작 화면에서 자기 번호를 고름
-if (profile() && Object.keys(data.profiles).length === 1) ui = { screen: 'map' };
+// 선생님이 나눈 우리 지역 유적 공유 주소(?local=…)를 열면 이 기기에 저장
+const importedLocal = importFromUrl(stations.map(s => s.id));
+// 혼자 쓰는 기기는 바로 지도로. 그림 비밀번호를 정한 탐험가는 시작 화면에서 확인한 뒤 들어가요.
+if (profile() && Object.keys(data.profiles).length === 1 && !isLocked(profile())) ui = { screen: 'map' };
+// 주소 끝에 ?teacher 를 붙이면 선생님 화면으로 바로 열림
+if (new URLSearchParams(location.search).has('teacher')) ui = { screen: 'teacher' };
 render();
 syncHistory('replace');
+if (importedLocal > 0) toast(`📍 선생님이 나눈 우리 지역 유적 ${importedLocal}곳을 문화유산 지도에 더했어요.`);
+else if (importedLocal < 0) toast('⚠️ 우리 지역 유적 주소를 읽지 못했어요. 선생님께 주소를 다시 받아 주세요.');
 
 // 브라우저가 공간이 모자랄 때나 오래 안 쓴 사이트를 정리할 때 기록을 지우지 않도록 요청
 // (사파리는 7일 넘게 안 연 사이트의 기록을 지울 수 있음 → 홈 화면에 설치하면 안전)

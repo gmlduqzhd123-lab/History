@@ -96,13 +96,13 @@ class ContentLevels(unittest.TestCase):
         self.open_teacher(page, '🖨️ 단원 평가지 만들기')
         sheet = page.locator('.worksheet')
         expect(sheet).to_be_visible()
-        expect(sheet.locator('.ws-q')).to_have_count(13)
+        expect(sheet.locator('.ws-q')).to_have_count(14)
         expect(page.locator('.ws-key')).to_be_visible()
         page.locator('select.ws-select').nth(1).select_option('20')
-        expect(page.locator('.worksheet .ws-q')).to_have_count(23)
+        expect(page.locator('.worksheet .ws-q')).to_have_count(24)
         first = page.locator('.worksheet .ws-q').first.inner_text()
         page.get_by_role('button', name='🔁 다른 문제로 다시 뽑기', exact=True).click()
-        expect(page.locator('.worksheet .ws-q')).to_have_count(23)
+        expect(page.locator('.worksheet .ws-q')).to_have_count(24)
         page.get_by_label('정답지 함께 인쇄').uncheck()
         expect(page.locator('.ws-key')).to_have_count(0)
         self.assertTrue(first)
@@ -186,7 +186,7 @@ class ContentLevels(unittest.TestCase):
         page = self.page(seed=False, width=1024)
         self.open_teacher(page, '🖨️ 단원 평가지 만들기')
         expect(page.locator('.worksheet')).to_have_count(1)
-        expect(page.locator('.worksheet .ws-list > li')).to_have_count(13)
+        expect(page.locator('.worksheet .ws-list > li')).to_have_count(14)
         expect(page.locator('.worksheet')).to_contain_text('일어난 순서대로')
         expect(page.locator('.worksheet')).to_contain_text('서술형')
         page.get_by_label('A·B형 두 가지 만들기').check()
@@ -194,7 +194,7 @@ class ContentLevels(unittest.TestCase):
         a = page.locator('.worksheet').nth(0).locator('.ws-q').all_inner_texts()[:10]
         b = page.locator('.worksheet').nth(1).locator('.ws-q').all_inner_texts()[:10]
         self.assertLess(len(set(a) & set(b)), 3)
-        page.get_by_label('생각하는 문제(분류·연표·서술형) 넣기').uncheck()
+        page.get_by_label('생각하는 문제(분류·연표·생각 그물·서술형) 넣기').uncheck()
         expect(page.locator('.worksheet').first.locator('.ws-list > li')).to_have_count(10)
 
     def test_roster_merges_pasted_codes_and_lists_misconceptions(self):
