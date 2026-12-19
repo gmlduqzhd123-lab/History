@@ -43,7 +43,19 @@ async function coordinatedSave(write) {
             let result = false;
             transaction.oncomplete = () => resolve(result);
             transaction.onabort = transaction.onerror = () => resolve(false);
-            transaction.objectStore('save').get('lock').onsuccess = () => { result = write(); };
+            const store = transaction.objectStore('save');
+            const request = store.get('lock');
+            request.onsuccess = () => {
+                const record = request.result && typeof request.result === 'object' && typeof request.result.json === 'string' ? request.result : null;
+                // 저장: localStorage에 쓰고, 같은 잠금 안에서 "마지막으로 저장한 내용"과 그 앞 상태들의 지문을 남김
+                const commit = (json, baseRaw) => {
+                    localStorage.setItem(KEY, json);
+                    // 잠금 기록을 남기지 못해도 저장은 이미 끝났어요(다음 저장은 localStorage를 그대로 믿음)
+                    try { store.put({ json, history: [fingerprint(baseRaw), ...(record?.history || [])].slice(0, 5) }, 'lock'); }
+                    catch { /* 잠금 기록 실패는 무시 */ }
+                };
+                result = write(record, commit);
+            };
         });
     } catch (e) {
         coordinationDatabase = null;
@@ -51,9 +63,29 @@ async function coordinatedSave(write) {
     }
 }
 
-function readData(requireAccess = false) {
+// 짧은 지문(FNV-1a 32비트): 잠금 기록에 저장본 전체 대신 이전 상태를 알아보는 데 씀
+function fingerprint(text) {
+    const value = String(text ?? '');
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < value.length; i++) {
+        hash ^= value.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return `${value.length}:${hash.toString(36)}`;
+}
+
+// 잠금 안에서 읽는 최신 저장본. 크롬 등은 다른 창이 막 쓴 localStorage 값을 이 창에 늦게 전해 줄 수 있어요.
+// 이 창에 보이는 값이 잠금 기록의 "이전 상태" 중 하나와 같으면 아직 옛 값이 보이는 것이므로 잠금 기록의 최신 내용을 써요.
+// (예전 버전 창이 잠금 기록 없이 쓴 값처럼 이전 상태와 다르면 localStorage를 그대로 믿어요.)
+function latestRaw(record) {
+    const raw = localStorage.getItem(KEY);
+    if (record && raw !== record.json && (record.history || []).includes(fingerprint(raw))) return record.json;
+    return raw;
+}
+
+function readData(requireAccess = false, record = null) {
     let stored;
-    try { stored = localStorage.getItem(KEY); }
+    try { stored = requireAccess ? latestRaw(record) : localStorage.getItem(KEY); }
     catch (e) {
         if (requireAccess) throw e;
         return { current: null, profiles: {} };
@@ -97,10 +129,11 @@ function replaceData(data, next, baseline = next) {
     baselines.set(data, snapshot);
 }
 
-function saveLocked(data, requested, requestBaseline, changed, markers, version) {
+function saveLocked(data, requested, requestBaseline, changed, markers, version, record = null, commit = null) {
     if ((conflictVersions.get(data) || 0) !== version) return 'conflict';
     try {
-        const latest = readData(true);
+        const baseRaw = latestRaw(record);
+        const latest = readData(true, record);
         const before = { profiles: { ...requestBaseline.profiles } };
         const written = ownWrites.get(data) || new Map();
         for (const key of changed) {
@@ -130,7 +163,8 @@ function saveLocked(data, requested, requestBaseline, changed, markers, version)
             if (Object.entries(merged.profiles).some(([otherKey, other]) => otherKey !== key && other.number === p.number && other.name === p.name)) return refresh();
         }
         merged.current = requested.current != null && merged.profiles[requested.current] ? requested.current : null;
-        localStorage.setItem(KEY, JSON.stringify(merged));
+        if (commit) commit(JSON.stringify(merged), baseRaw);
+        else localStorage.setItem(KEY, JSON.stringify(merged));
         for (const key of changed) written.set(key, { value: merged.profiles[key] && copy(merged.profiles[key]) });
         ownWrites.set(data, written);
         const memory = { ...merged, profiles: { ...merged.profiles } };
@@ -159,7 +193,7 @@ export function saveData(data) {
     const markers = new Map(changed.map(key => [key, written.get(key)]));
     const version = conflictVersions.get(data) || 0;
     const previous = pendingSaves.get(data) || Promise.resolve();
-    const saving = previous.then(() => coordinatedSave(() => saveLocked(data, requested, before, changed, markers, version)));
+    const saving = previous.then(() => coordinatedSave((record, commit) => saveLocked(data, requested, before, changed, markers, version, record, commit)));
     pendingSaves.set(data, saving);
     const request = { requested };
     pendingRequests.set(data, request);

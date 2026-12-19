@@ -6,6 +6,8 @@ import { questOrder, avatars } from '../content/quests.js';
 
 const KEY = 'history-quest:v1';
 let stored;
+let lockRecord; // IndexedDB 잠금 기록(마지막 저장 내용과 이전 상태 지문)
+let staleView; // 이 창에 아직 옛 localStorage 값이 보이는 상황 흉내
 let unavailable;
 let unreadable;
 let databaseUnavailable;
@@ -17,12 +19,13 @@ const database = {
             objectStore: () => ({ get() {
                 const request = {};
                 transactions = transactions.then(() => new Promise(resolve => queueMicrotask(() => {
+                    request.result = lockRecord;
                     try { request.onsuccess?.(); transaction.oncomplete?.(); }
                     catch { transaction.onerror?.(); }
                     resolve();
                 })));
                 return request;
-            } }),
+            }, put(value, key) { if (key === 'lock') lockRecord = structuredClone(value); } }),
         };
         return transaction;
     },
@@ -38,7 +41,7 @@ globalThis.indexedDB = { open() {
 globalThis.localStorage = {
     getItem: () => {
         if (unreadable) throw new Error('storage access blocked');
-        return stored ?? null;
+        return (staleView ?? stored) ?? null;
     },
     setItem(key, value) {
         assert.equal(key, KEY);
@@ -53,7 +56,7 @@ function seed() {
         '2:바다': newProfile(2, avatars[1], '바다'),
     } });
 }
-beforeEach(() => { unavailable = false; unreadable = false; databaseUnavailable = false; seed(); });
+beforeEach(() => { unavailable = false; unreadable = false; databaseUnavailable = false; lockRecord = undefined; staleView = undefined; seed(); });
 
 test('a stale tab preserves another tab’s new student and unrelated progress', async () => {
     const first = loadData();
@@ -346,4 +349,35 @@ test('all supported student numbers and avatars round-trip progress without chan
             });
         }
     }
+});
+
+test('a tab that still sees the old saved value detects the conflict through the lock record', async () => {
+    const tabA = loadData();
+    const tabB = loadData();
+    const before = stored;
+    questRecord(tabA.profiles['1:하늘'], 'q1').stage = 4;
+    assert.equal(await saveData(tabA), true);
+    assert.ok(lockRecord?.json, 'the save leaves the latest content in the lock record');
+    // 크롬은 다른 창이 막 쓴 localStorage 값을 늦게 전해 줄 수 있어요: B에게는 아직 옛 값이 보임
+    staleView = before;
+    tabB.profiles['1:하늘'].name = '새하늘';
+    assert.equal(await saveData(tabB), 'conflict');
+    staleView = undefined;
+    assert.equal(read().profiles['1:하늘'].quests.q1.stage, 4);
+    assert.equal(read().profiles['1:하늘'].name, '하늘');
+});
+
+test('a write from an older app version without a lock record is trusted, not overwritten', async () => {
+    const tabA = loadData();
+    questRecord(tabA.profiles['1:하늘'], 'q1').stage = 2;
+    assert.equal(await saveData(tabA), true);
+    // 업데이트 전 버전의 창이 잠금 기록 없이 바다의 진도를 저장함
+    const older = read();
+    older.profiles['2:바다'].quests = { q1: { stage: 3, done: false, notes: ['옛 창'] } };
+    stored = JSON.stringify(older);
+    const tabB = loadData();
+    tabB.profiles['1:하늘'].name = '하늘이';
+    assert.equal(await saveData(tabB), true);
+    assert.equal(read().profiles['2:바다'].quests.q1.stage, 3, 'the older tab\'s progress survives');
+    assert.equal(read().profiles['1:하늘'].name, '하늘이');
 });
