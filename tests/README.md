@@ -131,5 +131,6 @@ node tests/check-cache-bump.mjs origin/main # 앱 파일을 바꾸면 sw.js CACH
 ```
 
 GitHub Actions(`.github/workflows/test.yml`)가 main에 올리거나 PR을 만들 때 위 검사와 모든 테스트를 돌려요.
-테스트를 통과한 것만 배포하려면 저장소 Settings → Pages → Source를 **GitHub Actions**로 바꾸고,
-Actions 변수 `PAGES_VIA_ACTIONS`를 `true`로 추가하세요.
+테스트를 통과한 것만 배포하려면 저장소 Settings → Pages → Source를 **GitHub Actions**로 바꾸기만 하면 돼요.
+작업이 그 설정을 스스로 확인해 배포하고, 예전 방식(Deploy from a branch)이면 배포 단계를 건너뛰어요.
+바꾼 직후에는 Actions 탭 → "점검과 배포" → **Run workflow**로 한 번 배포해 주세요.
