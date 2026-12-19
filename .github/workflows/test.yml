@@ -26,13 +26,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - name: 테스트 도구 설치 (앱에는 포함되지 않음)
@@ -83,17 +83,17 @@ jobs:
           if [ "$mode" != "workflow" ]; then
             echo "::notice::Pages Source가 '$mode'이에요. 'GitHub Actions'로 바꾸면 테스트를 통과한 main만 배포돼요. 지금은 배포 단계를 건너뛰어요."
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.mode.outputs.build_type == 'workflow'
       - name: 배포 파일만 모으기 (테스트·설정 파일 제외)
         if: steps.mode.outputs.build_type == 'workflow'
         run: |
           mkdir -p _site
           cp -r index.html manifest.webmanifest sw.js og-image.jpg .nojekyll css js content fonts icons img media _site/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: steps.mode.outputs.build_type == 'workflow'
         with:
           path: _site
       - id: deployment
         if: steps.mode.outputs.build_type == 'workflow'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
