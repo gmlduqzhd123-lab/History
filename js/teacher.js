@@ -3,6 +3,7 @@ import { h, shuffle, plain } from './dom.js';
 import { units, stations, questOrder, avatars } from '../content/quests.js';
 import { decodeProgress } from './code.js';
 import { isLocked } from './lock.js';
+import { hasTeacherLock } from './teacher-lock.js';
 import { timelines } from '../content/timeline.js';
 import { MINDMAPS } from '../content/mindmaps.js';
 import { TEXTBOOK, pagesFor } from '../content/textbook.js';
@@ -110,6 +111,22 @@ function extrasKey(extras, startNo) {
     return out;
 }
 
+// 지금 보고 있는 평가지의 문제. 정답지·A·B형 같은 보기 설정만 바꾸면 그대로 두고,
+// 범위·문항 수를 바꾸거나 '다시 뽑기'를 눌렀을 때만 새로 뽑음
+let sheet = null;
+function sheetFor(key, stationList, count) {
+    if (sheet?.key !== key) sheet = { key, used: new Set(), versions: [] };
+    // B형은 처음 필요할 때 A형과 겹치지 않게 뽑음
+    return index => {
+        while (sheet.versions.length <= index) {
+            const items = pickWorksheet(stationList, count, sheet.used);
+            items.forEach(item => sheet.used.add(item.q));
+            sheet.versions.push({ items, extras: pickExtras(stationList, sheet.used) });
+        }
+        return sheet.versions[index];
+    };
+}
+
 // env: { mount, topbar, go, ui }
 export function renderWorksheet(env) {
     const ui = env.ui();
@@ -120,13 +137,9 @@ export function renderWorksheet(env) {
     const title = scope.startsWith('u') ? units[Number(scope.slice(1))].title : stationList[0].name;
     const withExtras = ui.extras !== false;
     const ab = ui.ab === true;
-    const set = patch => env.go({ ...ui, ...patch, seed: Date.now() });
-    const used = new Set();
-    const versions = (ab ? ['A', 'B'] : ['']).map(label => {
-        const items = pickWorksheet(stationList, count, used);
-        items.forEach(item => used.add(item.q));
-        return { label, items, extras: withExtras ? pickExtras(stationList, used) : null };
-    });
+    const set = patch => env.go({ ...ui, ...patch, keepScroll: true });
+    const version = sheetFor(`${scope}|${count}|${ui.seed || 0}`, stationList, count);
+    const versions = (ab ? ['A', 'B'] : ['']).map((label, i) => ({ label, items: version(i).items, extras: withExtras ? version(i).extras : null }));
 
     const scopeSelect = h('select', { class: 'ws-select', 'aria-label': '범위', onchange: e => set({ scope: e.target.value }) },
         ...units.map((u, i) => h('option', { value: `u${i}`, selected: scope === `u${i}` }, `단원 ${i + 1} · ${u.title}`)),
@@ -138,7 +151,7 @@ export function renderWorksheet(env) {
     const abBox = h('input', { type: 'checkbox', checked: ab, onchange: e => set({ ab: e.target.checked }) });
 
     env.mount(
-        env.topbar('🖨️ 단원 평가지', () => env.go({ screen: 'welcome', tab: 'help' })),
+        env.topbar('🖨️ 단원 평가지', () => env.go({ screen: 'teacher' })),
         h('div', { class: 'card no-print ws-controls' },
             h('p', { class: 'small muted', style: 'margin:0 0 10px' }, '앱의 개념 도전 문제은행에서 개념이 고르게 섞이도록 뽑아요. 인쇄하거나 PDF로 저장해 수업에 쓰세요.'),
             h('div', { class: 'row' }, scopeSelect, countSelect,
@@ -146,7 +159,7 @@ export function renderWorksheet(env) {
                 h('label', { class: 'ws-check' }, extrasBox, ' 생각하는 문제(분류·연표·생각 그물·서술형) 넣기'),
                 h('label', { class: 'ws-check' }, abBox, ' A·B형 두 가지 만들기')),
             h('div', { class: 'row', style: 'margin-top:12px' },
-                h('button', { class: 'btn btn-small', type: 'button', onclick: () => set({}) }, '🔁 다른 문제로 다시 뽑기'),
+                h('button', { class: 'btn btn-small', type: 'button', onclick: () => set({ seed: Date.now() }) }, '🔁 다른 문제로 다시 뽑기'),
                 h('button', { class: 'btn btn-primary btn-small', type: 'button', onclick: () => window.print() }, '🖨️ 인쇄하기 / PDF로 저장'))),
         ...versions.map(({ label, items, extras }) => h('article', { class: 'worksheet', 'aria-label': `단원 평가지${label ? ` ${label}형` : ''} 미리 보기` },
             h('header', { class: 'ws-head' },
@@ -250,10 +263,11 @@ export function renderRoster(env) {
     const report = misconceptions(local);
     draw();
     env.mount(
-        env.topbar('📋 반 진도표', () => env.go({ screen: 'welcome', tab: 'help' })),
+        env.topbar('📋 반 진도표', () => env.go({ screen: 'teacher' })),
         h('div', { class: 'card' },
             h('p', { class: 'small muted', style: 'margin:0 0 10px' }, '이 기기에 저장된 탐험가와, 아래에 붙여 넣은 이어하기 코드의 진도를 한 표로 보여 줘요. 서버로 보내지 않아요.'),
             tableSlot,
+            local.some(isLocked) && !hasTeacherLock() ? h('p', { class: 'small muted no-print', style: 'margin-top:8px' }, '🔐 선생님 화면 맨 아래에서 선생님 비밀번호를 정해 두면, 학생이 여기서 친구의 그림 비밀번호를 풀 수 없어요.') : null,
             h('button', { class: 'btn btn-primary btn-small no-print', type: 'button', style: 'margin-top:12px', onclick: () => window.print() }, '🖨️ 인쇄하기 / PDF로 저장')),
         h('div', { class: 'card poster-card', id: 'class-poster' },
             h('h2', { style: 'margin-bottom:6px' }, '🏅 학급 도장판'),

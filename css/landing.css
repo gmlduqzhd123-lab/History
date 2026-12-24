@@ -2,9 +2,9 @@
    한눈에: 첫 화면 왼쪽은 "무엇인지", 오른쪽은 "바로 시작". 아래 섹션은 짧게. */
 @font-face {
     font-family: 'Noto Serif KR';
-    src: url('../fonts/NotoSerifKRVariable.woff2') format('woff2');
+    src: url('../fonts/NotoSerifKR-Bold.woff2') format('woff2');
     font-style: normal;
-    font-weight: 200 900;
+    font-weight: 700;
     font-display: swap;
 }
 
@@ -268,3 +268,23 @@ body.landing-home { background: #f6f3ee; background-image: none; color: #1d2a31;
     .landing-steps { grid-template-columns: minmax(0, 1fr); }
 }
 @media print { .landing-page .landing-header, .landing-page .landing-start, .landing-journey, .landing-skip, .landing-video-player { display: none; } .landing-hero.hero, .landing-hero h1, .landing-hero h1 > span, .landing-lead { background: none; box-shadow: none; color: #000; } }
+
+/* ---------- 🌙 어두운 화면: 소개 화면 ---------- */
+:root[data-theme="dark"] body.landing-home { background: #11181c; color: #eef2f4; }
+:root[data-theme="dark"] .landing-page {
+    --lp-ink: #eef2f4; --lp-muted: #b4bfc5; --lp-line: #34444d; --lp-paper: #1b252b;
+    --lp-accent: #f0a274; --lp-accent-soft: #3a2a20; --lp-deep: #1a2c35;
+}
+/* 밝은 바탕 위에 놓이는 것들은 글자를 어두운 색으로 되돌림 */
+:root[data-theme="dark"] :is(.landing-resume, .landing-header-dark .landing-chip-primary, .landing-classroom .landing-button, .landing-video-cover-icon, .landing-skip) { --lp-ink: #1d2a31; --lp-muted: #5f6a6f; }
+:root[data-theme="dark"] .landing-resume h2 { color: #1d2a31; }
+:root[data-theme="dark"] .landing-button { background: #eef2f4; border-color: #eef2f4; color: #1d2a31; }
+:root[data-theme="dark"] .landing-button:hover { background: #fff; }
+:root[data-theme="dark"] .landing-button-secondary { background: transparent; border-color: #5b6b74; color: #eef2f4; }
+:root[data-theme="dark"] .landing-button-secondary:hover { background: #24323a; }
+:root[data-theme="dark"] .landing-bgm { background: #24323a; }
+:root[data-theme="dark"] .landing-step-no { color: #b4bfc5; }
+:root[data-theme="dark"] .landing-unit-art { background: #f1ece4; }
+:root[data-theme="dark"] .landing-video-summary li { border-top-color: #34444d; }
+:root[data-theme="dark"] .landing-video-error { color: #fdba74; }
+:root[data-theme="dark"] .landing-video-fallback :is(button, a) { background: #24323a; color: #eef2f4; }

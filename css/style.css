@@ -3,7 +3,7 @@
     font-family: 'Pretendard';
     src: url('../fonts/PretendardVariable.woff2') format('woff2');
     font-style: normal;
-    font-weight: 45 920;
+    font-weight: 400 800;
     font-display: swap;
 }
 
@@ -330,6 +330,7 @@ p { margin: 0 0 12px; }
 .newspaper .np-head { font-size: 24px; margin: 12px 0 4px; line-height: 1.35; }
 .newspaper .np-by { color: var(--muted); border-bottom: 1px solid #d6d3cd; padding-bottom: 8px; margin-bottom: 8px; font-size: 14px; }
 .newspaper p { line-height: 1.8; margin: 6px 0; text-indent: 0.6em; }
+.newspaper :is(p, .np-by) { font-family: var(--font-body); }
 .letter { background: repeating-linear-gradient(#fffdf5, #fffdf5 31px, #f1e6cf 32px); border: 2px solid #e9d8b4; border-radius: 12px; padding: 18px 20px; line-height: 32px; box-shadow: var(--shadow-sm); }
 .letter p { margin: 0; }
 .letter .lt-to { font-family: var(--font-title); font-size: 19px; font-weight: 700; margin-bottom: 4px; }
@@ -702,7 +703,7 @@ body { background-image: none; }
 .ws-key { margin-top: 24px; padding-top: 16px; border-top: 2px dashed var(--line); font-size: 15px; }
 .ws-key h3 { font-size: 18px; margin-bottom: 8px; }
 .ws-key li { margin-bottom: 6px; }
-.roster-wrap { overflow-x: auto; }
+.roster-wrap { position: relative; overflow-x: auto; }
 .roster, .stamp-poster { width: 100%; border-collapse: collapse; font-size: 15px; }
 .roster th, .roster td, .stamp-poster th, .stamp-poster td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
 .roster th, .stamp-poster th { font-weight: 700; background: var(--accent-soft); }
@@ -906,3 +907,25 @@ body.calm .btn-primary { box-shadow: none; }
 .btn-small, .speak-btn, .gloss-lang, .ws-select { min-height: 44px; }
 .bgm-toggle { min-width: 44px; }
 :root[data-theme="dark"] .note-line { background-color: #24323a; color: var(--ink); border-color: var(--accent); }
+/* 신문·편지는 어두운 화면에서도 밝은 종이 그대로: 글자색을 종이에 맞춤 */
+:root[data-theme="dark"] :is(.newspaper, .letter) { --ink: #2b2721; --muted: #6b6459; --accent-dark: #8f4423; color: #2b2721; }
+:root[data-theme="dark"] :is(.newspaper, .letter) :is(h1, h2, h3, p, b, div, span) { color: inherit; }
+:root[data-theme="dark"] .newspaper .np-by { color: #6b6459; }
+/* 연표 잇기 */
+:root[data-theme="dark"] :is(.tl-item, .tl-card) { background: var(--card); color: var(--ink); border-color: #52656f; }
+:root[data-theme="dark"] .tl-item::before { border-color: var(--bg); }
+:root[data-theme="dark"] .review-card { background: var(--info-soft); border-color: #2c4a73; }
+/* 밝은 바탕·그러데이션을 쓰던 나머지 칸도 어두운 바탕으로(background-color 만 바꾸면 그러데이션이 남음) */
+:root[data-theme="dark"] :is(.card-accent, .choice, .station.open, .station.done, .person-card, .person-card.collected, .writing-opt, .num-grid button, .avatar-grid button, .place-chip.selected, .reading-wait,
+    .inquiry-intro, .inquiry-role, .inquiry-source-choice, .inquiry-page-ref, .inquiry-option, .inquiry-source, .inquiry-check, .inquiry-fact-guide, .inquiry-textarea, .inquiry-checks, .inquiry-feedback, .inquiry-result, .inquiry-role-context) {
+    background: var(--card); color: var(--ink);
+}
+:root[data-theme="dark"] .card-accent { background: #22302a; }
+:root[data-theme="dark"] .station.open { background: #2b2620; }
+:root[data-theme="dark"] :is(.num-grid button.on, .avatar-grid button.on, .inquiry-source.selected) { background: var(--accent-soft); border-color: var(--accent); }
+:root[data-theme="dark"] .choice.correct { background: var(--good-soft); border-color: var(--good); }
+:root[data-theme="dark"] .choice.wrong { background: var(--bad-soft); border-color: var(--bad); }
+:root[data-theme="dark"] .inquiry-saved-badge { background: var(--good-soft); color: var(--good); }
+:root[data-theme="dark"] .place-chip.selected { background: var(--info-soft); }
+:root[data-theme="dark"] .code-box { background: var(--card); }
+:root[data-theme="dark"] .step:not(.now, .done) { background: var(--card); color: var(--muted); border-color: var(--line); }

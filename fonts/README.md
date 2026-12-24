@@ -47,3 +47,13 @@ service is needed at runtime.
 (Pretendard 1.96MB → 0.44MB, Noto Serif KR 5.59MB → 0.61MB, 글자 모양은 같음).
 화면에 새 한자·특수문자를 넣었는데 네모(□)로 보이면 원본 글꼴에서 다시 줄여야 한다:
 `pyftsubset 원본.woff2 --unicodes=... --flavor=woff2 --layout-features='*'` (엽쌤 웹앱 스킬의 subset.py 와 같은 방식)
+
+## 글꼴 굵기 줄이기 (2026-12)
+앱이 쓰는 굵기만 남겨 한 번 더 줄였다(글자 모양은 같음, fontTools `instancer.instantiateVariableFont` 사용).
+
+| 파일 | 남긴 굵기 | 크기 |
+| --- | --- | --- |
+| `NotoSerifKR-Bold.woff2` | 700 고정(제목 전용) | 636KB → 361KB |
+| `PretendardVariable.woff2` | 400~800 | 460KB → 326KB |
+
+따라서 Noto Serif KR 은 굵은 제목에만 쓴다. 본문에 쓰면 굵게 나온다. 위에 적힌 `NotoSerifKRVariable.woff2` 설명은 줄이기 전 원본에 관한 기록이다.
