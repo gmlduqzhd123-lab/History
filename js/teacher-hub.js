@@ -6,6 +6,7 @@ import { units, stations } from '../content/quests.js';
 import { LESSONS, TEXTBOOK } from '../content/textbook.js';
 import { REVIEW_ITEMS } from '../content/review-checklist.js';
 import { readErrors, clearErrors } from './errors.js';
+import { teacherLockCard } from './teacher-lock.js';
 import { readLocal, writeLocal, validPlace, shareUrl, MAX_LOCAL } from './local-places.js';
 
 const CHECKS_KEY = 'history-quest:review-checks';
@@ -46,6 +47,7 @@ export function renderTeacherHub(env) {
                 tool('📍', '우리 지역 유적', `학교 근처 유적을 문화유산 지도에 더해요 (${readLocal().length}/${MAX_LOCAL})`, () => env.go({ screen: 'local-places' })),
                 tool('✅', '콘텐츠 검수표', `수업 전에 살펴볼 내용 (${reviewed}/${REVIEW_ITEMS.length} 확인)`, () => env.go({ screen: 'review-check' })),
                 tool('🧯', '오류 기록', errors.length ? `이 기기에서 생긴 오류 ${errors.length}개` : '기록된 오류가 없어요', () => env.go({ screen: 'error-log' })))),
+        teacherLockCard(env),
     );
     scrollTop();
 }
@@ -148,6 +150,7 @@ export function renderLocalPlaces(env) {
         if (!place) return msg.replaceChildren(h('p', { class: 'feedback bad small' }, '이름·제목을 쓰고, 위도(33~43.1)·경도(124~131)를 숫자로 넣어 주세요.'));
         list.push(place);
         if (!writeLocal(list)) return msg.replaceChildren(h('p', { class: 'feedback bad small' }, '이 기기에 저장하지 못했어요.'));
+        list = readLocal(); // 저장하면서 붙은 번호까지 다시 읽음
         [name, title, text, lat, lon].forEach(el => { el.querySelector('input, textarea').value = ''; });
         msg.replaceChildren(h('p', { class: 'feedback good small' }, `📍 ${place.name}을(를) 더했어요. 학생 기기에는 아래 공유 주소로 나눠요.`));
         drawList();

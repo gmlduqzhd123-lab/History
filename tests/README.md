@@ -34,6 +34,8 @@ python3 tests/ux-flow.py -v
 python3 tests/independent-flow.py -v
 python3 tests/content-levels.py -v
 python3 tests/classroom-tools.py -v
+python3 tests/privacy-lock.py -v   # 그림·선생님 비밀번호 우회, 평가지 문제 유지, 공유 유적 합치기
+python3 tests/contrast.py -v       # 모든 화면의 글자 대비(밝은 화면·어두운 화면)
 python3 tests/activity-save.py -v
 python3 tests/activity-navigation.py -v
 python3 tests/extras-flow.py -v

@@ -8,6 +8,9 @@ import { people } from '../content/people.js';
 import { places } from '../content/places.js';
 import { inquiries } from '../content/inquiries.js';
 import { pickWorksheet } from '../js/teacher.js';
+import { CONCEPT_CARDS } from '../content/concept-cards.js';
+import { cardForConcept } from '../js/concept-map.js';
+import { mergeLocal, MAX_LOCAL } from '../js/local-places.js';
 
 const mastery = s => s.quest.stages.find(stage => stage.type === 'mastery').questions;
 const reading = s => s.quest.stages.find(stage => stage.type === 'reading').cards;
@@ -165,4 +168,62 @@ test('class roster reads pasted resume codes and reports misconceptions', () => 
     ]);
     assert.equal(report[0].count, 2);
     assert.equal(report[0].station.id, 'q1');
+});
+
+// ---------- 정답을 겉모습으로 짐작할 수 없게 ----------
+const plainText = text => String(text).replace(/\*\*/g, '');
+function longestRate(items) {
+    const longest = items.filter(({ right, wrong }) => plainText(right).length > Math.max(...wrong.map(w => plainText(w).length)));
+    return longest.length / items.length;
+}
+
+test('the correct choice does not stand out by its length', () => {
+    const groups = {
+        '개념 도전': stations.flatMap(mastery).filter(q => q.type === 'choice').map(q => ({ right: q.choices[q.answer], wrong: q.choices.filter((_, i) => i !== q.answer) })),
+        '이야기 카드': stations.flatMap(reading).map(c => ({ right: c.check.choices.find(x => x.correct).t, wrong: c.check.choices.filter(x => !x.correct).map(x => x.t) })),
+        '도전 문제': Object.values(CHALLENGE).flat().map(q => ({ right: q.choices.find(x => x.correct).t, wrong: q.choices.filter(x => !x.correct).map(x => x.t) })),
+    };
+    // 보기 셋이면 우연히 정답이 가장 길 확률은 약 33%. 조금 여유를 두고 40%까지만 허용
+    for (const [name, items] of Object.entries(groups)) assert.ok(longestRate(items) <= 0.4, `${name}: 정답이 가장 긴 문제 ${Math.round(longestRate(items) * 100)}%`);
+});
+
+test('OX answers are balanced overall and mixed in every station', () => {
+    const all = stations.flatMap(mastery).filter(q => q.type === 'ox');
+    const rate = all.filter(q => q.answer).length / all.length;
+    assert.ok(rate >= 0.4 && rate <= 0.6, `O 비율 ${Math.round(rate * 100)}%`);
+    for (const s of stations) {
+        const ox = mastery(s).filter(q => q.type === 'ox');
+        const o = ox.filter(q => q.answer).length;
+        assert.ok(o >= 2 && ox.length - o >= 2, `${s.id}: O ${o} / X ${ox.length - o}`);
+    }
+});
+
+test('reading cards stay short enough for one sitting', () => {
+    for (const card of stations.flatMap(reading)) {
+        const length = plainText(card.text.join('')).length;
+        assert.ok(length <= 400, `${card.title}: ${length}자`);
+    }
+});
+
+test('every concept points at a real reading card to relearn from', () => {
+    for (const s of stations) {
+        const concepts = new Set(mastery(s).map(q => q.concept));
+        const titles = reading(s).map(card => card.title);
+        for (const concept of concepts) {
+            assert.ok(titles.includes(CONCEPT_CARDS[s.id]?.[concept]), `${s.id}:${concept} has no card`);
+            assert.equal(cardForConcept(s, concept).card.title, CONCEPT_CARDS[s.id][concept]);
+        }
+        for (const concept of Object.keys(CONCEPT_CARDS[s.id])) assert.ok(concepts.has(concept), `${s.id}:${concept} is not used`);
+    }
+});
+
+test('shared local places are added to the list instead of replacing it', () => {
+    const place = name => ({ name, title: '제목', text: '', lat: 37, lon: 127, station: 'q1' });
+    const merged = mergeLocal([{ ...place('가'), id: 'local-0' }, { ...place('나'), id: 'local-1' }], [place('다'), { ...place('나'), title: '새 제목' }]);
+    assert.deepEqual(merged.list.map(p => p.name), ['가', '나', '다']);
+    assert.equal(merged.list[1].id, 'local-1');
+    assert.equal(merged.list[1].title, '새 제목');
+    assert.deepEqual([merged.added, merged.updated, merged.full], [1, 1, 0]);
+    const many = Array.from({ length: MAX_LOCAL }, (_, i) => place(`곳${i}`));
+    assert.equal(mergeLocal(many, [place('넘침')]).full, 1);
 });

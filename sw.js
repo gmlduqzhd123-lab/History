@@ -1,6 +1,6 @@
 // 한 버전의 앱 파일을 모두 저장한 뒤에만 사용함.
 // 업데이트는 이전 버전을 쓰는 탭이 모두 닫힐 때 적용하여 실행 중인 파일이 섞이지 않게 함.
-const CACHE = 'history-quest-v65';
+const CACHE = 'history-quest-v66';
 const RUNTIME_CACHE = `${CACHE}-runtime`;
 const FILES = [
     './',
@@ -19,8 +19,19 @@ const FILES = [
     'css/landing.css',
     'css/offline.css',
     'fonts/PretendardVariable.woff2',
-    'fonts/NotoSerifKRVariable.woff2',
+    'fonts/NotoSerifKR-Bold.woff2',
     'js/app.js',
+    'js/theme.js',
+    'js/install.js',
+    'js/names.js',
+    'js/artifacts.js',
+    'js/help.js',
+    'js/profile-menu.js',
+    'js/entry.js',
+    'js/map.js',
+    'js/quest.js',
+    'js/notes.js',
+    'js/teacher-lock.js',
     'js/landing.js',
     'js/offline.js',
     'js/bgm.js',
@@ -29,6 +40,7 @@ const FILES = [
     'content/easy.js',
     'content/challenge.js',
     'content/textbook.js',
+    'content/concept-cards.js',
     'content/glossary.js',
     'content/stories.js',
     'content/mindmaps.js',
