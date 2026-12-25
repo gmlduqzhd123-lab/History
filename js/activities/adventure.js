@@ -2,7 +2,7 @@
 import { h, rich, scrollTop } from '../dom.js';
 import { art } from '../art.js';
 import { speakButton, stopSpeaking } from '../tts.js';
-import { retryChoice, nextButton, artBlock, focusActivity } from './common.js';
+import { retryChoice, openChoice, nextButton, artBlock, focusActivity } from './common.js';
 
 export function renderAdventure(root, stage, ctx) {
     const learned = [];
@@ -24,6 +24,10 @@ export function renderAdventure(root, stage, ctx) {
         const step = stage.steps[i];
         const last = i === stage.steps.length - 1;
         const after = h('div');
+        const solved = () => {
+            learned.push(step.learned);
+            after.append(nextButton(last ? '이야기 마무리 ▶' : '다음 장면 ▶', () => { if (last) showEnding(); else { ctx.savePos?.(i + 1); showStep(i + 1); } }));
+        };
         root.replaceChildren(h('div', { class: 'card' },
             h('div', { class: 'row', style: 'margin-bottom:6px' },
                 h('span', { class: 'counter' }, `장면 ${i + 1} / ${stage.steps.length}`),
@@ -32,14 +36,9 @@ export function renderAdventure(root, stage, ctx) {
             stage.steps.length >= 6 && i === Math.floor(stage.steps.length / 2) ? h('p', { class: 'rest-note' }, '☕ 절반 왔어요! 여기서 쉬어도 괜찮아요. 다음에 이 자리부터 이어서 할 수 있어요.') : null,
             artBlock(step.art, art, 'scene-art'),
             h('p', { class: 'scene' }, rich(step.text)),
-            retryChoice({
-                question: '어떻게 할까?',
-                choices: step.choices,
-                onSolved: () => {
-                    learned.push(step.learned);
-                    after.append(nextButton(last ? '이야기 마무리 ▶' : '다음 장면 ▶', () => { if (last) showEnding(); else { ctx.savePos?.(i + 1); showStep(i + 1); } }));
-                },
-            }),
+            // open: 정답이 하나가 아닌 장면. 무엇을 골라도 그 까닭과 결과를 살펴봄
+            step.open ? openChoice({ question: step.ask, choices: step.choices, onPicked: solved })
+                : retryChoice({ question: '어떻게 할까?', choices: step.choices, onSolved: solved }),
             after,
         ));
         scrollTop();

@@ -1,6 +1,6 @@
 // 한 버전의 앱 파일을 모두 저장한 뒤에만 사용함.
 // 업데이트는 이전 버전을 쓰는 탭이 모두 닫힐 때 적용하여 실행 중인 파일이 섞이지 않게 함.
-const CACHE = 'history-quest-v66';
+const CACHE = 'history-quest-v67';
 const RUNTIME_CACHE = `${CACHE}-runtime`;
 const FILES = [
     './',
@@ -63,6 +63,7 @@ const FILES = [
     'js/filter.js',
     'js/tone.js',
     'js/art.js',
+    'js/diagrams.js',
     'js/picture.js',
     'content/photos.js',
     'js/activities/common.js',

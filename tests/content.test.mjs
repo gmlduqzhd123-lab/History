@@ -10,9 +10,14 @@ import { inquiries } from '../content/inquiries.js';
 import { pickWorksheet } from '../js/teacher.js';
 import { CONCEPT_CARDS } from '../content/concept-cards.js';
 import { cardForConcept } from '../js/concept-map.js';
+import { INTERVIEWS } from '../content/interviews.js';
+import { diagrams } from '../js/diagrams.js';
+import { hasPicture } from '../js/picture.js';
 import { mergeLocal, MAX_LOCAL } from '../js/local-places.js';
 
 const mastery = s => s.quest.stages.find(stage => stage.type === 'mastery').questions;
+const scenes = s => s.quest.stages.find(stage => stage.type === 'adventure').steps;
+const artifacts = s => s.quest.stages.find(stage => stage.type === 'detective').artifacts;
 const reading = s => s.quest.stages.find(stage => stage.type === 'reading').cards;
 
 test('every choice/OX concept has at least three questions and every answer is valid', () => {
@@ -181,6 +186,8 @@ test('the correct choice does not stand out by its length', () => {
     const groups = {
         '개념 도전': stations.flatMap(mastery).filter(q => q.type === 'choice').map(q => ({ right: q.choices[q.answer], wrong: q.choices.filter((_, i) => i !== q.answer) })),
         '이야기 카드': stations.flatMap(reading).map(c => ({ right: c.check.choices.find(x => x.correct).t, wrong: c.check.choices.filter(x => !x.correct).map(x => x.t) })),
+        '생활 체험': stations.flatMap(scenes).filter(x => !x.open).map(x => ({ right: x.choices.find(c => c.good || c.correct).t, wrong: x.choices.filter(c => !(c.good || c.correct)).map(c => c.t) })),
+        '유물 탐정': stations.flatMap(artifacts).flatMap(a => [a.useQ, a.eraQ]).map(q => ({ right: q.choices.find(c => c.correct || c.good).t, wrong: q.choices.filter(c => !(c.correct || c.good)).map(c => c.t) })),
         '도전 문제': Object.values(CHALLENGE).flat().map(q => ({ right: q.choices.find(x => x.correct).t, wrong: q.choices.filter(x => !x.correct).map(x => x.t) })),
     };
     // 보기 셋이면 우연히 정답이 가장 길 확률은 약 33%. 조금 여유를 두고 40%까지만 허용
@@ -226,4 +233,38 @@ test('shared local places are added to the list instead of replacing it', () => 
     assert.deepEqual([merged.added, merged.updated, merged.full], [1, 1, 0]);
     const many = Array.from({ length: MAX_LOCAL }, (_, i) => place(`곳${i}`));
     assert.equal(mergeLocal(many, [place('넘침')]).full, 1);
+});
+
+test('every station asks questions that need evidence or reasons, not only recall', () => {
+    for (const s of stations) {
+        const think = mastery(s).filter(q => q.think);
+        assert.ok(think.length >= 3, `${s.id}: 생각하는 문제 ${think.length}개`);
+        assert.ok(new Set(think.map(q => q.concept)).size >= 3, `${s.id}: 서로 다른 개념 3개 이상`);
+    }
+});
+
+test('every station has one open scene whose choices all lead somewhere', () => {
+    for (const s of stations) {
+        const open = scenes(s).filter(x => x.open);
+        assert.equal(open.length, 1, s.id);
+        const [scene] = open;
+        assert.ok(scene.ask && scene.learned && scene.choices.length === 3, s.id);
+        for (const c of scene.choices) assert.ok(c.result && !c.good && !c.correct, `${s.id}: ${c.t}`);
+        for (const x of scenes(s).filter(y => !y.open)) assert.equal(x.choices.filter(c => c.good || c.correct).length, 1, x.text);
+    }
+});
+
+test('every person answers interview questions and women are part of the cast', () => {
+    for (const p of people) assert.ok(INTERVIEWS[p.id]?.length >= 2, p.id);
+    for (const key of Object.keys(INTERVIEWS)) assert.ok(people.some(p => p.id === key), key);
+    for (const id of ['seondeok', 'saimdang', 'mandeok', 'estherpark', 'leeeunsuk', 'namjahyeon']) assert.ok(people.some(p => p.id === id), id);
+});
+
+test('reading cards that name a picture have one, and every diagram is used', () => {
+    const cards = stations.flatMap(reading);
+    for (const card of cards.filter(c => /^[a-zA-Z]/.test(c.art))) assert.ok(hasPicture(card.art), `${card.title}: ${card.art}`);
+    for (const [key, svg] of Object.entries(diagrams)) {
+        assert.ok(cards.some(c => c.art === key), `쓰이지 않는 그림: ${key}`);
+        assert.match(svg, /role="img" aria-label="[^"]{10,}"/, key);
+    }
 });

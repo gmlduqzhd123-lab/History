@@ -58,7 +58,8 @@ with sync_playwright() as runner:
             elif kind == 'adventure':
                 page.get_by_role('button', name='이야기 시작하기 ▶', exact=True).click()
                 for i, scene in enumerate(stage['steps']):
-                    choice(page, next(c['t'] for c in scene['choices'] if c.get('good') or c.get('correct')))
+                    # 정답이 하나가 아닌 장면은 아무 생각이나 골라도 이어짐
+                    choice(page, scene['choices'][0]['t'] if scene.get('open') else next(c['t'] for c in scene['choices'] if c.get('good') or c.get('correct')))
                     label = '다음 장면 ▶' if i < len(stage['steps']) - 1 else '이야기 마무리 ▶'
                     page.get_by_role('button', name=label, exact=True).click()
                 page.get_by_role('button', name=f'{stage["title"]} 완료! 다음 단계로 ▶', exact=True).click()

@@ -81,6 +81,25 @@ export function retryChoice({ question, choices, onSolved, twoCol = false }) {
     return wrap;
 }
 
+// 정답이 하나가 아닌 문제: 무엇을 골라도 결과를 보여 주고, 다른 생각도 눌러 볼 수 있음
+// choices: [{ t, result }], onPicked: 처음 고른 뒤 한 번만
+export function openChoice({ question, choices, onPicked }) {
+    const slot = h('div');
+    let picked = false;
+    const buttons = shuffle(choices).map(choice => {
+        const btn = h('button', { class: 'choice open-choice', type: 'button', 'aria-pressed': 'false' }, h('span', { class: 'mark' }, '💭'), h('span', {}, choice.t));
+        btn.addEventListener('click', () => {
+            buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+            slot.replaceChildren(feedbackBox('info', '이 생각을 따라가 보면', choice.result));
+            if (!picked) { picked = true; onPicked(); }
+        });
+        return btn;
+    });
+    const list = h('div', { class: 'choices' }, ...buttons);
+    return h('div', { class: 'open-question' }, questionHead(question, list),
+        h('p', { class: 'small muted', style: 'margin-top:4px' }, '정답이 하나로 정해져 있지 않아요. 마음이 가는 쪽을 고르고, 다른 생각도 눌러 봐요.'), list, slot);
+}
+
 export function nextButton(label, onClick, primary = true) {
     const btn = h('button', { class: `btn ${primary ? 'btn-primary' : ''} btn-block`, type: 'button', style: 'margin-top:16px' }, label);
     btn.addEventListener('click', onClick);
