@@ -115,10 +115,10 @@ class InquiryFlow(unittest.TestCase):
         self.page.get_by_role('button', name='🗺️ 지도', exact=True).click()
         expect(self.page.locator('.station')).to_have_count(10)
 
-    def test_nine_activities_have_readable_sources_and_loaded_local_images(self):
-        self.assertEqual(len(self.activities), 9)
-        self.assertEqual([sum(a['unit'] == unit for a in self.activities) for unit in range(3)], [4, 3, 2])
-        self.assertEqual(len({a['id'] for a in self.activities}), 9)
+    def test_every_activity_has_readable_sources_and_loaded_local_images(self):
+        self.assertEqual(len(self.activities), 11)
+        self.assertEqual([sum(a['unit'] == unit for a in self.activities) for unit in range(3)], [6, 3, 2])
+        self.assertEqual(len({a['id'] for a in self.activities}), 11)
         self.seed(teacher=True)
         image_count = 0
         for activity in self.activities:

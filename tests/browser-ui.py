@@ -119,7 +119,7 @@ class BrowserUI(unittest.TestCase):
         frame = page.locator('.artifact-frame')
         self.assertNotIn('주먹 도끼', frame.aria_snapshot())
         expect(frame.get_by_role('img', name='단서를 보고 추리할 유물 그림')).to_be_visible()
-        page.locator('button.choice:enabled').filter(has_text='동물을 사냥하고, 고기를 자르고, 땅을 파는 데 썼어요.').click()
+        page.locator('button.choice:enabled').filter(has_text='사냥하고 고기를 자르는 데 두루 썼어요.').click()
         expect(frame.get_by_role('img', name='주먹 도끼', exact=True)).to_be_visible()
         # A photo that fails after the answer was revealed must keep that name.
         page.evaluate('''async () => {

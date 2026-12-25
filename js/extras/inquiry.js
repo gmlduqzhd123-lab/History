@@ -201,7 +201,8 @@ export function renderInquiry(env, unit, activityId) {
             evidenceInputs.set(source.id, input);
             const card = h('article', { class: `inquiry-source${input.checked ? ' selected' : ''}` },
                 h('h4', { class: 'inquiry-source-head' }, source.title),
-                source.image ? h('img', { class: 'inquiry-source-image', src: source.image, alt: source.alt || source.title, loading: 'lazy' }) : null,
+                source.image ? h('img', { class: 'inquiry-source-image', src: source.image, alt: source.alt || source.title, loading: 'lazy',
+                    onerror: event => event.currentTarget.replaceWith(h('p', { class: 'inquiry-source-caption' }, `🖼️ 사진을 불러오지 못했어요(인터넷에 연결하면 보여요). 사진 설명: ${source.alt || source.title}`)) }) : null,
                 h('p', { class: 'inquiry-source-body' }, source.text),
                 source.caption ? h('p', { class: 'inquiry-source-caption' }, source.caption) : null,
                 source.credit ? h('p', { class: 'inquiry-source-credit' }, '자료 출처: ', source.creditUrl

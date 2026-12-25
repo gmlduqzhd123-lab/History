@@ -45,12 +45,13 @@ class InquiryOffline(unittest.TestCase):
                     const cache = await caches.open(cacheName);
                     const required = ['js/extras/inquiry.js', 'content/inquiries.js', 'css/inquiry.css'];
                     for (const source of inquiries.flatMap(item => item.sources)) {
-                        if (source.image) required.push(source.image);
+                        // 유물 사진(img/*.jpg)은 필요할 때 받아 저장하므로 꼭 있어야 하는 목록에서 뺌
+                        if (source.image?.startsWith('img/inquiries/')) required.push(source.image);
                     }
                     for (const asset of required) {
                         if (!await cache.match(new URL(asset, location.href).href)) throw new Error('not precached: ' + asset);
                     }
-                    return inquiries.find(item => item.sources.some(source => source.image)) || inquiries[0];
+                    return inquiries.find(item => item.sources.some(source => source.image?.startsWith('img/inquiries/'))) || inquiries[0];
                 }''')
                 context.set_offline(True)
                 page.reload(wait_until='domcontentloaded')

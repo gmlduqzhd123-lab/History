@@ -22,15 +22,18 @@ export function renderMastery(root, stage, ctx) {
         const others = shuffle([...byConcept.keys()].filter(c => !always.includes(c)));
         const concepts = shuffle([...always, ...others.slice(0, Math.max(0, stage.pick - always.length))]);
 
-        const queue = concepts.map(c => ({ q: pickQuestion(c), retry: false }));
+        // 다섯 문제 가운데 둘은 자료를 읽고 생각하는 문제(think)가 나오게 함
+        const thinkers = new Set(shuffle(concepts.filter(c => byConcept.get(c).some(q => q.think))).slice(0, 2));
+        const queue = concepts.map(c => ({ q: pickQuestion(c, null, thinkers.has(c)), retry: false }));
         const firstTry = new Map(); // concept → 첫 시도 정답 여부
         const missed = [];
         let fastWrongs = 0;
         let done = 0;
         let finishing = false;
 
-        function pickQuestion(concept, avoid) {
-            const pool = byConcept.get(concept);
+        function pickQuestion(concept, avoid, think = false) {
+            const all = byConcept.get(concept);
+            const pool = think ? all.filter(q => q.think) : all;
             const others = pool.filter(q => q !== avoid);
             const list = others.length ? others : pool;
             return list[Math.floor(Math.random() * list.length)];

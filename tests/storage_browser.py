@@ -246,9 +246,9 @@ class StorageBrowserTests(unittest.TestCase):
         self.page.get_by_role('button', name='알겠어요!', exact=True).click()
         self.page.locator('.station').first.click()
         answers = [
-            ('동물을 사냥하고, 고기를 자르고, 땅을 파는 데 썼어요.', '구석기 시대'),
+            ('사냥하고 고기를 자르는 데 두루 썼어요.', '구석기 시대'),
             ('음식을 담거나 저장하고, 끓이는 데 썼어요.', '신석기 시대'),
-            ('곡식이나 열매를 갈아서 껍질을 벗기거나 가루로 만들었어요.', '신석기 시대'),
+            ('곡식이나 열매를 갈아 가루로 만들었어요.', '신석기 시대'),
         ]
         for index, (use, era) in enumerate(answers):
             self.page.locator('button.choice').filter(has_text=use).click()
@@ -293,9 +293,9 @@ class StorageBrowserTests(unittest.TestCase):
         self.seed({'1:하늘': existing}, '1:하늘')
         self.page.locator('.station').first.click()
         answers = [
-            ('동물을 사냥하고, 고기를 자르고, 땅을 파는 데 썼어요.', '구석기 시대'),
+            ('사냥하고 고기를 자르는 데 두루 썼어요.', '구석기 시대'),
             ('음식을 담거나 저장하고, 끓이는 데 썼어요.', '신석기 시대'),
-            ('곡식이나 열매를 갈아서 껍질을 벗기거나 가루로 만들었어요.', '신석기 시대'),
+            ('곡식이나 열매를 갈아 가루로 만들었어요.', '신석기 시대'),
         ]
         for index, (use, era) in enumerate(answers):
             self.page.locator('button.choice').filter(has_text=use).click()
